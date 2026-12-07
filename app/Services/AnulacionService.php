@@ -213,6 +213,8 @@ class AnulacionService
     public function revertirStockYAbonos($documento, bool $esAnulacion, string $conceptoAbono = '', array $prefijosDescripcion = []): void
     {
         DB::transaction(function () use ($documento, $esAnulacion) {
+            $efectivoAntes = EfectivoCaja::actual();
+
             // Revertir stock asociado al documento de forma atómica
             $stockService = app(StockService::class);
             foreach ($documento->stocks as $stock) {
@@ -240,6 +242,10 @@ class AnulacionService
 
                 $this->marcarMovimientosCaja($abono, $esAnulacion);
                 $abono->update(['anulado' => $esAnulacion, 'anulado_en_cascada' => $esAnulacion]);
+            }
+
+            if ($error = EfectivoCaja::verificarCambio($efectivoAntes, ($esAnulacion ? 'anular' : 'reactivar').' la orden')) {
+                throw new \DomainException($error);
             }
         });
     }

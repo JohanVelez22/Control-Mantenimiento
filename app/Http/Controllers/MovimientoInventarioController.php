@@ -503,6 +503,7 @@ class MovimientoInventarioController extends Controller
 
             // Bloquear la factura y releer su estado (doble clic / pestañas simultáneas)
             $factura = Factura::whereKey($factura->id)->lockForUpdate()->firstOrFail();
+            $efectivoAntes = EfectivoCaja::actual();
             if ($error = app(AnulacionService::class)->verificarIntencion($request, $factura->estado !== 'anulada')) {
                 DB::rollBack();
 
@@ -601,6 +602,10 @@ class MovimientoInventarioController extends Controller
                 ]);
 
                 $action = 'anulada';
+            }
+
+            if ($error = EfectivoCaja::verificarCambio($efectivoAntes, ($action === 'anulada' ? 'anular' : 'reactivar').' la factura #'.$factura->numero_factura)) {
+                throw new \DomainException($error);
             }
 
             DB::commit();

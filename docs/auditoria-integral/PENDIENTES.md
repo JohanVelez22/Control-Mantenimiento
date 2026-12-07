@@ -1,6 +1,6 @@
 # Pendientes
 
-Estado al 2026-11-16, después de la quinta ronda (verificación de punta a punta en el navegador; ver `CAMBIOS_REALIZADOS.md`). Cada fila remite al informe donde están la evidencia, el archivo y la línea. El detalle de lo corregido está en `CAMBIOS_REALIZADOS.md`.
+Estado al 2026-12-07, después de la sexta ronda (simulación aleatoria de la operación; ver `CAMBIOS_REALIZADOS.md`). Cada fila remite al informe donde están la evidencia, el archivo y la línea. El detalle de lo corregido está en `CAMBIOS_REALIZADOS.md`.
 
 ## P0: acciones del dueño antes de operar (no las puede hacer el código)
 
@@ -57,7 +57,7 @@ Detalle del sistema de diseño pendiente:
 
 ## Riesgos aceptados de forma explícita
 
-- **Efectivo nunca negativo (quinta ronda).** Una salida en efectivo mayor que el efectivo registrado se rechaza. Si el dinero salió de una plata que no estaba registrada, primero se registra ese ingreso o se usa Consignación.
+- **Efectivo nunca negativo (quinta y sexta ronda).** Una salida en efectivo mayor que el efectivo registrado se rechaza. Desde la sexta ronda también se rechaza anular una venta de contado, un ingreso, un abono o una orden, o reactivar un egreso o una compra, si eso deja la caja en negativo. Si el dinero salió de una plata que no estaba registrada, primero se registra ese ingreso o se usa Consignación.
 - **Venta por debajo del costo.** Se permite con la advertencia de margen negativo en pantalla. El precio de lista del producto sí debe ser igual o mayor que el costo.
 
 - **Reglas de cierre de órdenes (B-01).** Terminar una orden con saldo exige "entrega con saldo" y motivo.

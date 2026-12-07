@@ -207,6 +207,26 @@ Lo que funcionó sin cambios en el recorrido:
 - los permisos por rol;
 - todas las pantallas a 375 px sin desbordes.
 
+### Sexta ronda (2026-12-07, simulación aleatoria de la operación)
+
+Se agregó `SimulacionAleatoriaOperacionTest`: 8 simulaciones reproducibles (semillas 1 a 8, con un generador propio) de 120 operaciones cada una. Cada simulación mezcla ventas, compras, abonos, ingresos y egresos manuales, anulaciones y reactivaciones, con montos con centavos, pagos de más y ventas sin existencias. Después de **cada** operación comprueba que:
+- lo pagado de cada factura coincida con la caja;
+- el estado de cada factura corresponda a su saldo;
+- las existencias cuadren y nunca queden en negativo;
+- nunca se cobre ni se pague más que el total;
+- el efectivo calculado sea el mismo que usa el sistema;
+- ninguna operación deje el efectivo en negativo.
+
+Son unas 960 operaciones y más de 70.000 comprobaciones por corrida.
+
+| Hallazgo | Corrección |
+|---|---|
+| La regla "el efectivo nunca queda en negativo" solo se aplicaba a salidas nuevas. Anular una venta de contado cuyo dinero ya se había gastado se aceptaba y dejaba la caja en −$100.000. Lo mismo pasaba al anular un ingreso o el abono de una orden, al anular una orden con abonos, al reactivar un egreso o una compra pagada en efectivo, y al pasar un ingreso en efectivo a consignación | `EfectivoCaja::verificarCambio()` compara el efectivo antes y después del cambio, dentro de la misma transacción. Si baja y queda en negativo, se deshace todo (factura, inventario y caja) y se explica qué hacer. Se aplica en la anulación y reactivación de facturas, movimientos de caja, órdenes y abonos, y en la edición de movimientos |
+
+Pruebas que fallan con el código anterior:
+- las 4 nuevas de `VerificacionOperacionTest` (venta, ingreso/egreso, consignación y abono de orden);
+- la simulación con las semillas 3, 6 y 7.
+
 ## Archivos modificados en la ronda
 
 **Aplicación**

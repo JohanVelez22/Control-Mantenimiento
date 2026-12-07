@@ -411,8 +411,15 @@ class MovimientoCajaController extends Controller
             }
 
             unset($validated['nuevo_concepto']);
+            $efectivoAntes = EfectivoCaja::actual();
             $movimiento->update($validated);
             $this->sincronizarFacturaRelacionada($movimiento);
+            // Bajar un ingreso en efectivo o pasarlo a consignación también saca efectivo de la caja.
+            if ($error = EfectivoCaja::verificarCambio($efectivoAntes, 'guardar este cambio')) {
+                DB::rollBack();
+
+                return back()->withErrors(['monto' => $error])->withInput();
+            }
             DB::commit();
 
             return redirect()->route('caja.index')->with('success', 'Movimiento actualizado correctamente.');
@@ -639,6 +646,7 @@ class MovimientoCajaController extends Controller
 
             $movimiento = MovimientoCaja::whereKey($movimiento->id)->lockForUpdate()->firstOrFail();
             $esAnulacion = ! $movimiento->anulado;
+            $efectivoAntes = EfectivoCaja::actual();
 
             // Un día con cierre de caja no se modifica (ni anular ni reactivar): el arqueo
             // histórico quedaría desactualizado. Para corregirlo se elimina primero el cierre.
@@ -701,6 +709,12 @@ class MovimientoCajaController extends Controller
             }
 
             $this->sincronizarFacturaRelacionada($movimiento);
+
+            if ($error = EfectivoCaja::verificarCambio($efectivoAntes, $esAnulacion ? 'anular este movimiento' : 'reactivar este movimiento')) {
+                DB::rollBack();
+
+                return redirect()->back()->with('error', $error);
+            }
 
             DB::commit();
 

@@ -62,6 +62,33 @@ class EfectivoCaja
             .' (por ejemplo, «Apertura de caja») o elija Consignación como medio de pago.';
     }
 
+    /** Efectivo registrado hoy (incluye los cambios aún no confirmados de la transacción en curso). */
+    public static function actual(): float
+    {
+        return self::alCierreDe(now()->toDateString());
+    }
+
+    /**
+     * Mensaje de error si un cambio YA aplicado dentro de la transacción (anular una venta pagada
+     * en efectivo, anular un abono, reactivar un egreso, pasar un ingreso a consignación…) bajó el
+     * efectivo y lo dejó en negativo; null si no. $antes es EfectivoCaja::actual() antes del cambio.
+     * Quien llama debe deshacer la transacción si recibe un mensaje.
+     *
+     * Antes solo se revisaban las salidas nuevas: anular una venta de contado cuyo dinero ya se
+     * había gastado dejaba la caja en negativo sin aviso.
+     */
+    public static function verificarCambio(float $antes, string $accion): ?string
+    {
+        $despues = self::actual();
+        if ($despues >= $antes - Factura::EPSILON / 2 || $despues >= -Factura::EPSILON / 2) {
+            return null;
+        }
+
+        return 'No se puede '.$accion.': el efectivo registrado en caja quedaría en $ '.number_format($despues, 0, ',', '.')
+            .'. Ese dinero ya salió de la caja. Si de verdad se devuelve, registre primero el ingreso de donde sale'
+            .' (por ejemplo, «Apertura de caja») o anule antes la salida en efectivo que lo usó.';
+    }
+
     /** Lo que un movimiento existente resta hoy del efectivo (0 si no es una salida en efectivo activa). */
     public static function salidaActual(MovimientoCaja $movimiento): float
     {

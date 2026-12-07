@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Abono;
 use App\Models\Cliente;
 use App\Models\ConceptoCaja;
 use App\Models\Configuracion;
@@ -14,6 +15,7 @@ use App\Models\Proveedor;
 use App\Models\Stock;
 use App\Models\Tecnico;
 use App\Models\User;
+use App\Services\EfectivoCaja;
 use Carbon\Carbon;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -184,6 +186,84 @@ class VerificacionOperacionTest extends TestCase
 
         $compra('consignacion')->assertSessionHas('success');
         $this->assertSame(11, $stock->fresh()->cantidad);
+    }
+
+    /** Venta de contado de 100.000 cuyo dinero luego se gasta entero en un egreso: el efectivo queda en 0. */
+    private function ventaDeContadoYaGastada(): Factura
+    {
+        $stock = $this->stock(50000, 5);
+        $this->actingAs($this->admin)->post(route('inventario.venta.store'), [
+            'facturable_global' => 'Cliente:'.Cliente::factory()->create()->id, 'fecha' => now()->toDateString(),
+            'items' => [['stock_id' => $stock->id, 'cantidad' => 1, 'precio_unitario' => 100000]],
+            'total_pagado' => 100000, 'tipo_pago' => 'efectivo',
+        ])->assertSessionHasNoErrors();
+        $this->movimientoManual(['monto' => 100000, 'monto_total' => 100000])->assertSessionHasNoErrors();
+        $this->assertEquals(0, EfectivoCaja::actual());
+
+        return Factura::where('tipo_movimiento', 'venta')->firstOrFail();
+    }
+
+    public function test_anular_una_venta_de_contado_cuyo_dinero_ya_salio_no_deja_la_caja_en_negativo(): void
+    {
+        $venta = $this->ventaDeContadoYaGastada();
+
+        $this->actingAs($this->admin)->post(route('inventario.facturas.anular', $venta), ['motivo' => 'Devolución al cliente', 'accion' => 'anular'])
+            ->assertSessionHas('error', fn ($m) => str_contains($m, 'quedaría en $ -100.000'));
+        $this->assertSame('emitida', $venta->fresh()->estado, 'la anulación se deshizo completa');
+        $this->assertSame(4, $venta->items()->first()->stock->fresh()->cantidad, 'el inventario tampoco cambió');
+        $this->assertEquals(0, EfectivoCaja::actual());
+
+        // Con el dinero registrado (p. ej. una apertura de caja) la devolución sí procede.
+        $this->registrarEfectivoEnCaja(100000);
+        $this->actingAs($this->admin)->post(route('inventario.facturas.anular', $venta), ['motivo' => 'Devolución al cliente', 'accion' => 'anular'])
+            ->assertSessionHas('success');
+        $this->assertEquals(0, EfectivoCaja::actual());
+    }
+
+    public function test_anular_el_ingreso_o_reactivar_el_egreso_tampoco_deja_la_caja_en_negativo(): void
+    {
+        $venta = $this->ventaDeContadoYaGastada();
+        $ingreso = MovimientoCaja::where('factura_id', $venta->id)->firstOrFail();
+        $egreso = MovimientoCaja::where('tipo_movimiento', 'egreso')->firstOrFail();
+        $anular = fn (MovimientoCaja $m, string $accion) => $this->actingAs($this->admin)->post(route('caja.anular', $m), ['motivo' => 'Corrección de caja', 'accion' => $accion]);
+
+        $anular($ingreso, 'anular')->assertSessionHas('error');
+        $this->assertFalse((bool) $ingreso->fresh()->anulado);
+
+        // Anular el egreso devuelve el efectivo; volver a activarlo después de anular el ingreso no.
+        $anular($egreso, 'anular')->assertSessionHas('success');
+        $anular($ingreso, 'anular')->assertSessionHas('success');
+        $anular($egreso, 'reactivar')->assertSessionHas('error');
+        $this->assertTrue((bool) $egreso->fresh()->anulado);
+        $this->assertEquals(0, EfectivoCaja::actual());
+    }
+
+    public function test_pasar_un_ingreso_ya_gastado_a_consignacion_no_deja_la_caja_en_negativo(): void
+    {
+        $this->movimientoManual(['tipo_movimiento' => 'ingreso', 'monto' => 30000, 'monto_total' => 30000])->assertSessionHasNoErrors();
+        $this->movimientoManual(['monto' => 30000, 'monto_total' => 30000])->assertSessionHasNoErrors();
+        $ingreso = MovimientoCaja::where('tipo_movimiento', 'ingreso')->firstOrFail();
+
+        $this->actingAs($this->admin)->put(route('caja.update', $ingreso), [
+            'persona' => 'Proveedor varios', 'fecha' => now()->toDateString(), 'tipo_pago' => 'consignacion',
+            'tipo_movimiento' => 'ingreso', 'concepto_id' => $ingreso->concepto_id, 'monto' => 30000, 'monto_total' => 30000,
+        ])->assertSessionHasErrors('monto');
+        $this->assertSame('efectivo', $ingreso->fresh()->tipo_pago);
+    }
+
+    public function test_anular_el_abono_de_una_orden_ya_gastado_no_deja_la_caja_en_negativo(): void
+    {
+        $orden = Mantenimiento::factory()->create(['costo' => 50000, 'anulado' => false, 'estado' => 'pendiente']);
+        $this->actingAs($this->admin)->post(route('abonos.store', $orden), ['monto' => 20000, 'fecha' => now()->toDateString(), 'tipo_pago' => 'efectivo']);
+        $this->movimientoManual(['monto' => 20000, 'monto_total' => 20000])->assertSessionHasNoErrors();
+        $abono = Abono::firstOrFail();
+
+        $this->actingAs($this->admin)->delete(route('abonos.destroy', $abono), ['motivo' => 'Se devolvió el dinero al cliente'])->assertSessionHas('error');
+        $this->assertFalse((bool) $abono->fresh()->anulado);
+
+        $this->actingAs($this->admin)->post(route('mantenimientos.anular', $orden), ['motivo' => 'Cliente desistió', 'accion' => 'anular'])->assertSessionHas('error');
+        $this->assertFalse((bool) $orden->fresh()->anulado);
+        $this->assertEquals(0, EfectivoCaja::actual());
     }
 
     public function test_no_se_registran_movimientos_con_fecha_futura(): void

@@ -9,6 +9,7 @@ use App\Models\Mantenimiento;
 use App\Models\MovimientoCaja;
 use App\Services\AnulacionService;
 use App\Services\CierreCajaGuard;
+use App\Services\EfectivoCaja;
 use App\Support\Monto;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -193,6 +194,8 @@ trait HandlesAbono
                 return back()->with('error', 'Este abono ya se encuentra anulado.');
             }
 
+            $efectivoAntes = EfectivoCaja::actual();
+
             // Anular lógicamente el MovimientoCaja asociado vía modelo para preservar la trazabilidad contable y auditoría
             $mov = MovimientoCaja::where('abono_id', $abono->id)->lockForUpdate()->first();
             if ($mov) {
@@ -207,6 +210,12 @@ trait HandlesAbono
             $abono->update([
                 'anulado' => true,
             ]);
+
+            if ($error = EfectivoCaja::verificarCambio($efectivoAntes, 'anular este abono')) {
+                DB::rollBack();
+
+                return back()->with('error', $error);
+            }
 
             DB::commit();
 

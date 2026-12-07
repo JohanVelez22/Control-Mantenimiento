@@ -2,6 +2,16 @@
 
 Fecha: 2026-11-13. Todas las cifras de esta página salen de ejecuciones reales en este equipo (PHP 8.4.27, PHPUnit 12.5.43, SQLite en memoria). No se declara nada que no se haya ejecutado.
 
+## 0. Sexta ronda (2026-12-07): simulación aleatoria y suites
+
+| Corrida | Resultado |
+|---|---|
+| Simulación aleatoria (8 semillas × 120 operaciones, invariantes en cada paso) | 8 en verde. Con el código anterior fallaban 3 semillas (efectivo negativo al anular una venta de contado) |
+| Suite completa en SQLite | **807 pruebas en verde** (74.810 comprobaciones) |
+| Suite completa en MySQL 8.4.11 (base temporal) | ver abajo |
+| Revisión de seguridad del código | Sin hallazgos nuevos: los textos se muestran escapados, las consultas a la base no reciben datos del usuario, el login se bloquea tras varios intentos, las rutas tienen permisos por rol y las sesiones están cifradas |
+| Vulnerabilidades conocidas en dependencias | 0 en las librerías del servidor (`composer audit`) y 0 en las de la interfaz (`npm audit`) |
+
 ## 0. Quinta ronda (2026-11-16): recorrido en el navegador y suites
 
 | Corrida | Resultado |
