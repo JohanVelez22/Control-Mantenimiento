@@ -17,6 +17,7 @@ use App\Services\AnulacionService;
 use App\Services\CierreCajaGuard;
 use App\Services\OrdenService;
 use App\Services\StockService;
+use App\Support\Monto;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -60,6 +61,16 @@ class CotizacionController extends Controller
 
     public function store(Request $request)
     {
+        if ($request->has('items') && is_array($request->items)) {
+            $itemsNorm = $request->items;
+            foreach ($itemsNorm as $k => $it) {
+                if (isset($it['precio_unitario']) && is_string($it['precio_unitario'])) {
+                    $itemsNorm[$k]['precio_unitario'] = Monto::parse($it['precio_unitario']);
+                }
+            }
+            $request->merge(['items' => $itemsNorm]);
+        }
+
         $request->validate([
             'facturable_global' => ['nullable', new Facturable],
             'cliente_id' => 'nullable|exists:clientes,id',
@@ -70,7 +81,7 @@ class CotizacionController extends Controller
             'items.*.tipo' => 'required|in:stock,mantenimiento,electronica,libre',
             'items.*.descripcion' => 'required|string',
             'items.*.cantidad' => 'required|integer|min:1',
-            'items.*.precio_unitario' => 'required|numeric|min:0',
+            'items.*.precio_unitario' => 'required|numeric|min:0|max:9999999999.99|decimal:0,2',
             'items.*.item_id' => 'required_if:items.*.tipo,stock|nullable|exists:stocks,id',
         ]);
 
@@ -180,6 +191,16 @@ class CotizacionController extends Controller
             return back()->with('error', 'Solo se pueden editar cotizaciones pendientes que no estén anuladas.');
         }
 
+        if ($request->has('items') && is_array($request->items)) {
+            $itemsNorm = $request->items;
+            foreach ($itemsNorm as $k => $it) {
+                if (isset($it['precio_unitario']) && is_string($it['precio_unitario'])) {
+                    $itemsNorm[$k]['precio_unitario'] = Monto::parse($it['precio_unitario']);
+                }
+            }
+            $request->merge(['items' => $itemsNorm]);
+        }
+
         $request->validate([
             'facturable_global' => ['nullable', new Facturable],
             'cliente_id' => 'nullable|exists:clientes,id',
@@ -190,7 +211,7 @@ class CotizacionController extends Controller
             'items.*.tipo' => 'required|in:stock,mantenimiento,electronica,libre',
             'items.*.descripcion' => 'required|string',
             'items.*.cantidad' => 'required|integer|min:1',
-            'items.*.precio_unitario' => 'required|numeric|min:0',
+            'items.*.precio_unitario' => 'required|numeric|min:0|max:9999999999.99|decimal:0,2',
             'items.*.item_id' => 'required_if:items.*.tipo,stock|nullable|exists:stocks,id',
         ]);
 
@@ -216,6 +237,13 @@ class CotizacionController extends Controller
 
         try {
             DB::beginTransaction();
+
+            $cotizacion = Cotizacion::whereKey($cotizacion->id)->lockForUpdate()->firstOrFail();
+            if ($cotizacion->estado !== 'pendiente' || $cotizacion->anulado) {
+                DB::rollBack();
+
+                return back()->with('error', 'Solo se pueden editar cotizaciones pendientes que no estén anuladas.');
+            }
 
             $total = 0;
             foreach ($request->items as $item) {
@@ -333,8 +361,8 @@ class CotizacionController extends Controller
 
     public function rechazar(Request $request, Cotizacion $cotizacion)
     {
-        if ($cotizacion->estado !== 'pendiente') {
-            return back()->with('error', 'Solo las cotizaciones pendientes pueden ser rechazadas.');
+        if ($cotizacion->estado !== 'pendiente' || $cotizacion->anulado) {
+            return back()->with('error', 'Solo las cotizaciones pendientes y no anuladas pueden ser rechazadas.');
         }
 
         // Cambio de estado simple (sin contraseña) - se usa desde formulario con confirmación nativa
@@ -375,6 +403,12 @@ class CotizacionController extends Controller
 
             /** @var Cotizacion $cotizacion */
             $cotizacion = Cotizacion::whereKey($id)->lockForUpdate()->firstOrFail();
+
+            if (CierreCajaGuard::fechaEstaCerrada($hoy)) {
+                DB::rollBack();
+
+                return back()->with('error', 'No se puede convertir la cotización: el día de hoy ya tiene cierre de caja registrado.');
+            }
 
             if ($cotizacion->anulado) {
                 DB::rollBack();

@@ -30,6 +30,7 @@ use Dompdf\Dompdf;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
@@ -124,6 +125,9 @@ class AppServiceProvider extends ServiceProvider
             $modelo::saved(fn () => NotificacionesComposer::invalidar());
             $modelo::deleted(fn () => NotificacionesComposer::invalidar());
         }
+        // Invalidar caché de saldos del Dashboard al modificar movimientos de caja (P1-5)
+        MovimientoCaja::saved(fn () => Cache::forget('dashboard_saldos_caja_'.now()->toDateString()));
+        MovimientoCaja::deleted(fn () => Cache::forget('dashboard_saldos_caja_'.now()->toDateString()));
 
         Event::listen(Login::class, function ($event) {
             $history = session()->pull('login_attempts_history', []);

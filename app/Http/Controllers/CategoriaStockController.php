@@ -50,6 +50,10 @@ class CategoriaStockController extends Controller
             'tipo' => 'required|in:categoria,subcategoria',
         ], ['nombre.unique' => 'Ya existe una '.$request->input('tipo', 'categoría').' con ese nombre.']);
 
+        if ($categoria->tipo !== $validated['tipo'] && Stock::where($categoria->tipo, $categoria->nombre)->exists()) {
+            return redirect()->back()->with('error', 'No se puede cambiar el tipo: hay productos que usan esta '.$categoria->tipo.'. Reasígnelos primero.')->withInput();
+        }
+
         // Los productos guardan el nombre como texto: propagar el cambio para no dejarlos huérfanos.
         DB::transaction(function () use ($categoria, $validated) {
             $nombreAnterior = $categoria->nombre;

@@ -29,6 +29,9 @@ trait HandlesStockAttach
             DB::transaction(function () use ($model, $validated, &$successMsg) {
                 // Bloquear el modelo (Mantenimiento o Electronica) para serializar modificaciones concurrentes
                 $lockedModel = get_class($model)::where('id', $model->id)->lockForUpdate()->firstOrFail();
+                if ($lockedModel->anulado) {
+                    throw new \DomainException('No se pueden añadir repuestos a un registro anulado.');
+                }
                 // B-03: releer tras el bloqueo; otra petición pudo terminar la orden.
                 if ($bloqueo = OrdenEstadoService::bloqueoRepuestos($lockedModel)) {
                     throw new \DomainException($bloqueo);
@@ -121,6 +124,9 @@ trait HandlesStockAttach
             DB::transaction(function () use ($model, $stock_id) {
                 // Bloquear el modelo para serializar modificaciones concurrentes
                 $lockedModel = get_class($model)::where('id', $model->id)->lockForUpdate()->firstOrFail();
+                if ($lockedModel->anulado) {
+                    throw new \DomainException('No se pueden eliminar repuestos de un registro anulado.');
+                }
                 // B-03: releer tras el bloqueo; otra petición pudo terminar la orden.
                 if ($bloqueo = OrdenEstadoService::bloqueoRepuestos($lockedModel)) {
                     throw new \DomainException($bloqueo);

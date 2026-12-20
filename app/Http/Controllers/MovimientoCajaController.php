@@ -218,6 +218,11 @@ class MovimientoCajaController extends Controller
             return back()->withErrors(['persona' => 'No puede ingresar "Persona" y "Empresa" al mismo tiempo. Elija solo uno.'])->withInput();
         }
 
+        if (! empty($validated['monto_total']) && (float) $validated['monto_total'] > 0
+            && Factura::superaMonto((float) $validated['monto'], (float) $validated['monto_total'])) {
+            return back()->withErrors(['monto' => 'El monto recibido no puede superar el monto total del movimiento.'])->withInput();
+        }
+
         // Bloqueo de período: no se admiten movimientos sobre un día ya cerrado.
         if (CierreCajaGuard::fechaEstaCerrada($validated['fecha'])) {
             return back()->withErrors([
@@ -245,6 +250,13 @@ class MovimientoCajaController extends Controller
                 return back()->withErrors([
                     'fecha' => 'No se pueden registrar movimientos en el '.$validated['fecha'].' porque ese día ya tiene cierre de caja registrado.',
                 ])->withInput();
+            }
+
+            if ($validated['tipo_movimiento'] === 'egreso' && $validated['tipo_pago'] === 'efectivo'
+                && ($error = EfectivoCaja::verificarSalida($validated['fecha'], (float) $validated['monto']))) {
+                DB::rollBack();
+
+                return back()->withErrors(['monto' => $error])->withInput();
             }
 
             // Si ingresaron un nuevo concepto, crearlo o encontrar el existente
@@ -528,7 +540,7 @@ class MovimientoCajaController extends Controller
         }
 
         $validated = $request->validate([
-            'monto_abono' => 'required|numeric|min:0.01',
+            'monto_abono' => 'required|numeric|min:0.01|max:9999999999.99|decimal:0,2',
             'fecha' => 'required|date|before_or_equal:today',
             'tipo_pago' => 'required|in:efectivo,consignacion',
             'descripcion' => 'nullable|string|max:500',
@@ -581,6 +593,13 @@ class MovimientoCajaController extends Controller
                 return back()->withErrors([
                     'fecha' => 'No se pueden registrar abonos con fecha '.$validated['fecha'].' porque ese día ya tiene cierre de caja registrado.',
                 ])->withInput();
+            }
+
+            if ($lockedMov->tipo_movimiento === 'egreso' && $validated['tipo_pago'] === 'efectivo'
+                && ($error = EfectivoCaja::verificarSalida($validated['fecha'], (float) $validated['monto_abono']))) {
+                DB::rollBack();
+
+                return back()->with('error', $error)->withInput();
             }
 
             $numFactura = null;
@@ -676,6 +695,24 @@ class MovimientoCajaController extends Controller
                 return redirect()->back()->with('error', $error)->withInput();
             }
 
+            // Verificar que ningún abono hijo afectado pertenezca a un día cerrado antes de mutar (P0-2)
+            $childMovs = $movimiento->childPayments()->lockForUpdate()->get();
+            $hijosAfectados = $esAnulacion
+                ? $childMovs->filter(fn ($c) => ! $c->anulado)
+                : $childMovs->filter(fn ($c) => $c->anulado && $c->anulado_en_cascada);
+
+            foreach ($hijosAfectados as $child) {
+                $fechaHijo = $child->fecha ? $child->fecha->toDateString() : null;
+                if ($fechaHijo && CierreCajaGuard::fechaEstaCerrada($fechaHijo)) {
+                    DB::rollBack();
+
+                    return redirect()->back()->with(
+                        'error',
+                        'No se puede '.($esAnulacion ? 'anular' : 'reactivar')." este movimiento: tiene un abono asociado con fecha {$fechaHijo} que ya tiene cierre de caja registrado."
+                    );
+                }
+            }
+
             // Anular movimiento principal
             if ($esAnulacion) {
                 app(AnulacionService::class)->registrarMotivo($movimiento, $request, 'Movimiento de caja '.$movimiento->id.' anulado');
@@ -683,6 +720,7 @@ class MovimientoCajaController extends Controller
             $movimiento->update([
                 'anulado' => $esAnulacion,
                 'estado' => $esAnulacion ? 'anulado' : 'activo',
+                'anulado_en_cascada' => false,
             ]);
 
             // Sincronizar Abono asociado si existe (anulación individual, no en cascada)
@@ -690,27 +728,22 @@ class MovimientoCajaController extends Controller
                 $abono->update(['anulado' => $esAnulacion, 'anulado_en_cascada' => false]);
             }
 
-            // Anular o restaurar todos los abonos asociados en cascada
-            $childMovs = $movimiento->childPayments()->get();
-            foreach ($childMovs as $child) {
-                // Mitigación P0-E1: Omitir hijos que pertenezcan a días cerrados para no corromper arqueos históricos
-                $fechaHijo = $child->fecha ? $child->fecha->toDateString() : null;
-                if ($fechaHijo && CierreCajaGuard::fechaEstaCerrada($fechaHijo)) {
-                    continue;
-                }
-
+            // Anular o restaurar únicamente los abonos afectados en cascada (no resucitar abonos anulados individualmente)
+            foreach ($hijosAfectados as $child) {
                 $child->update([
                     'anulado' => $esAnulacion,
                     'estado' => $esAnulacion ? 'anulado' : 'activo',
+                    'anulado_en_cascada' => $esAnulacion,
                 ]);
                 if ($child->abono_id && ($abonoHijo = Abono::find($child->abono_id))) {
-                    $abonoHijo->update(['anulado' => $esAnulacion, 'anulado_en_cascada' => false]);
+                    $abonoHijo->update(['anulado' => $esAnulacion, 'anulado_en_cascada' => $esAnulacion]);
                 }
             }
 
             $this->sincronizarFacturaRelacionada($movimiento);
 
-            if ($error = EfectivoCaja::verificarCambio($efectivoAntes, $esAnulacion ? 'anular este movimiento' : 'reactivar este movimiento')) {
+            $fechaMov = $movimiento->fecha ? $movimiento->fecha->toDateString() : null;
+            if ($error = EfectivoCaja::verificarCambio($efectivoAntes, $esAnulacion ? 'anular este movimiento' : 'reactivar este movimiento', $fechaMov)) {
                 DB::rollBack();
 
                 return redirect()->back()->with('error', $error);
@@ -732,8 +765,19 @@ class MovimientoCajaController extends Controller
      */
     private function motivoBloqueoReactivacion(MovimientoCaja $movimiento): ?string
     {
-        if ($movimiento->factura_id && $movimiento->factura && $movimiento->factura->estado === 'anulada') {
-            return 'No se puede reactivar: la factura '.$movimiento->factura->numero_factura.' está anulada. Reactive primero la factura.';
+        if ($movimiento->factura_id && $movimiento->factura) {
+            if ($movimiento->factura->estado === 'anulada') {
+                return 'No se puede reactivar: la factura '.$movimiento->factura->numero_factura.' está anulada. Reactive primero la factura.';
+            }
+            $montoHijosCascada = (float) $movimiento->childPayments()
+                ->where('anulado', true)
+                ->where('anulado_en_cascada', true)
+                ->where('factura_id', $movimiento->factura_id)
+                ->sum('monto');
+            $montoTotalAReactivar = round((float) $movimiento->monto + $montoHijosCascada, 2);
+            if (Factura::superaMonto($montoTotalAReactivar, (float) $movimiento->factura->saldo_pendiente)) {
+                return 'No se puede reactivar: el pago superaría el saldo pendiente de la factura '.$movimiento->factura->numero_factura.'.';
+            }
         }
 
         if ($movimiento->parent_id && $movimiento->parent && $movimiento->parent->anulado) {

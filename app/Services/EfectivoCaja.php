@@ -77,10 +77,23 @@ class EfectivoCaja
      * Antes solo se revisaban las salidas nuevas: anular una venta de contado cuyo dinero ya se
      * había gastado dejaba la caja en negativo sin aviso.
      */
-    public static function verificarCambio(float $antes, string $accion): ?string
+    public static function verificarCambio(float $antes, string $accion, ?string $fecha = null): ?string
     {
-        $despues = self::actual();
-        if ($despues >= $antes - Factura::EPSILON / 2 || $despues >= -Factura::EPSILON / 2) {
+        $hoy = now()->toDateString();
+        $despuesHoy = self::actual();
+        // Si el cambio no redujo el efectivo (ej. consignación o anulación de egreso que lo mejora), nunca bloquear.
+        if ($despuesHoy >= $antes - Factura::EPSILON / 2) {
+            return null;
+        }
+
+        $despues = $despuesHoy;
+        if ($fecha !== null) {
+            $fechaNorm = Carbon::parse($fecha)->toDateString();
+            if ($fechaNorm < $hoy) {
+                $despues = min($despues, self::alCierreDe($fechaNorm));
+            }
+        }
+        if ($despues >= -Factura::EPSILON / 2) {
             return null;
         }
 

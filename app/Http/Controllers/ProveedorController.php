@@ -85,8 +85,14 @@ class ProveedorController extends Controller
     public function show(Proveedor $proveedor): View
     {
         $proveedor->load(['stocks', 'facturas.items.stock', 'facturas.user']);
-        $comprasTotales = $proveedor->facturas()->where('tipo_movimiento', 'compra')->sum('total_documento');
-        $comprasPagadas = $proveedor->facturas()->where('tipo_movimiento', 'compra')->sum('total_pagado');
+        $comprasTotales = $proveedor->facturas()
+            ->where('tipo_movimiento', 'compra')
+            ->where('estado', '!=', 'anulada')
+            ->sum('total_documento');
+        $comprasPagadas = $proveedor->facturas()
+            ->where('tipo_movimiento', 'compra')
+            ->where('estado', '!=', 'anulada')
+            ->sum('total_pagado');
         $saldoProveedor = $comprasTotales - $comprasPagadas;
 
         return view('proveedores.show', compact('proveedor', 'comprasTotales', 'comprasPagadas', 'saldoProveedor'));

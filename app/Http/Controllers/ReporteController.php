@@ -29,9 +29,7 @@ class ReporteController extends Controller
             ->where('anulado', false)
             ->orderBy('id', 'desc');
 
-        if ($request->filled('mes')) {
-            $queryDetallado->whereMes('fecha', (int) $mes, (int) $anio);
-        }
+        $queryDetallado->whereMes('fecha', (int) $mes, (int) $anio);
 
         if ($request->filled('tipo_movimiento')) {
             $queryDetallado->where('tipo_movimiento', $request->tipo_movimiento);
@@ -63,9 +61,9 @@ class ReporteController extends Controller
 
         $facturado_total = $facturado_mantenimientos + $facturado_electronica;
 
-        // Inventario valorizado
-        $costo_inventario = Stock::sum(\DB::raw('cantidad * precio_compra'));
-        $utilidad_esperada = Stock::sum(\DB::raw('cantidad * (precio_venta - precio_compra)'));
+        // Inventario valorizado (solo productos activos)
+        $costo_inventario = Stock::activos()->sum(\DB::raw('cantidad * precio_compra'));
+        $utilidad_esperada = Stock::activos()->sum(\DB::raw('cantidad * (precio_venta - precio_compra)'));
 
         $acumulado = [
             'ingresos' => $ingresos_mes,

@@ -502,7 +502,7 @@ class MovimientoInventarioController extends Controller
             DB::beginTransaction();
 
             // Bloquear la factura y releer su estado (doble clic / pestañas simultáneas)
-            $factura = Factura::whereKey($factura->id)->lockForUpdate()->firstOrFail();
+            $factura = Factura::with('items.stock')->whereKey($factura->id)->lockForUpdate()->firstOrFail();
             $efectivoAntes = EfectivoCaja::actual();
             if ($error = app(AnulacionService::class)->verificarIntencion($request, $factura->estado !== 'anulada')) {
                 DB::rollBack();
@@ -518,6 +518,8 @@ class MovimientoInventarioController extends Controller
                 app(AnulacionService::class)->registrarMotivo($factura, $request, 'Factura '.$factura->numero_factura.' anulada');
             }
 
+            // Releer movimientos dentro de la transacción tras bloquear la factura
+            $movsCaja = MovimientoCaja::where('factura_id', $factura->id)->lockForUpdate()->get();
             foreach ($movsCaja as $m) {
                 $fechaM = $m->fecha ? $m->fecha->toDateString() : null;
                 if (CierreCajaGuard::fechaEstaCerrada($fechaM)) {
@@ -689,8 +691,8 @@ class MovimientoInventarioController extends Controller
         }
 
         $request->validate([
-            'fecha' => 'required|date',
-            'total_pagado' => 'required|numeric|min:0',
+            'fecha' => 'required|date|before_or_equal:today',
+            'total_pagado' => 'required|numeric|min:0|max:9999999999.99|decimal:0,2',
             'observaciones' => 'nullable|string',
             'facturable_global' => ['required', new Facturable(class_basename((string) $factura->facturable_type).':'.$factura->facturable_id)],
             'existing_items' => 'nullable|array',
@@ -702,11 +704,11 @@ class MovimientoInventarioController extends Controller
             'existing_items.*.stock_id' => 'nullable|exists:stocks,id',
             'existing_items.*.descripcion' => 'nullable|string',
             'existing_items.*.cantidad' => 'required|integer|min:1',
-            'existing_items.*.precio_unitario' => 'required|numeric|min:0',
+            'existing_items.*.precio_unitario' => 'required|numeric|min:0|max:9999999999.99|decimal:0,2',
             'new_items' => 'nullable|array',
             'new_items.*.stock_id' => ['required', Rule::exists('stocks', 'id')->where('active', true)],
             'new_items.*.cantidad' => 'required|integer|min:1',
-            'new_items.*.precio_unitario' => 'required|numeric|min:0',
+            'new_items.*.precio_unitario' => 'required|numeric|min:0|max:9999999999.99|decimal:0,2',
         ]);
 
         // Bloqueo de período: no permitir editar facturas de días cerrados ni mover a días cerrados
@@ -718,6 +720,10 @@ class MovimientoInventarioController extends Controller
         }
         if (CierreCajaGuard::fechaEstaCerrada($fechaDestino)) {
             return back()->withErrors(['fecha' => "No se puede mover o registrar una factura en el {$fechaDestino} porque ese día ya tiene cierre de caja registrado."])->withInput();
+        }
+
+        if (empty($request->existing_items) && empty($request->new_items)) {
+            return back()->withErrors(['existing_items' => 'La factura debe conservar al menos un producto o servicio.'])->withInput();
         }
 
         [$type, $id] = explode(':', $request->facturable_global);

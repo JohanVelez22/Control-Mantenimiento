@@ -607,6 +607,7 @@ class ReporteFinancieroController extends Controller
                 ->whereBetween('fecha_entrada', [$desde, $hasta])
                 ->orderBy('fecha_entrada', 'desc'),
             'solo_ingresos', 'solo_egresos' => MovimientoCaja::with(['concepto', 'user'])
+                ->where('estado', 'activo')
                 ->where('anulado', false)
                 ->where('tipo_movimiento', $tipo === 'solo_ingresos' ? 'ingreso' : 'egreso')
                 ->whereBetween('fecha', [$desde, $hasta])
@@ -694,11 +695,13 @@ class ReporteFinancieroController extends Controller
                         ];
                     });
 
+                    $activosExport = $movimientosMapped->where('anulado', false);
+
                     return Pdf::loadView('reportes_financieros.pdf_diario', [
                         'movimientos' => $movimientosMapped,
                         'resumen' => [
-                            'total_ingresos' => $tipo === 'solo_ingresos' ? $movimientosMapped->sum('monto') : 0,
-                            'total_egresos' => $tipo === 'solo_egresos' ? $movimientosMapped->sum('monto') : 0,
+                            'total_ingresos' => in_array($tipo, ['solo_ingresos', 'solo_ventas'], true) ? $activosExport->sum('monto') : 0,
+                            'total_egresos' => in_array($tipo, ['solo_egresos', 'solo_compras'], true) ? $activosExport->sum('monto') : 0,
                             'total_mantenimientos' => 0,
                             'total_anulados' => $movimientosMapped->where('anulado', true)->count(),
                         ],
