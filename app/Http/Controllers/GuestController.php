@@ -21,26 +21,31 @@ class GuestController extends Controller
     public function dashboard()
     {
         $user = Auth::user();
-        $cliente = Cliente::where('email', $user->email)->first();
+        $esInvitadoGenerico = mb_strtolower((string) $user->email) === 'invitado@tecnisystemas.com';
+        $cliente = $esInvitadoGenerico ? null : Cliente::where('email', $user->email)->first();
 
         $mantenimientos = collect();
         $electronicas = collect();
 
         if ($cliente) {
             $mantenimientos = Mantenimiento::with(['equipo', 'tecnico', 'stocks'])
+                ->withSum(['abonos' => fn ($q) => $q->where('anulado', false)], 'monto')
                 ->whereHas('equipo', function ($q) use ($cliente) {
                     $q->where('cliente_id', $cliente->id);
                 })
                 ->where('anulado', false)
                 ->orderBy('created_at', 'desc')
+                ->limit(100)
                 ->get();
 
             $electronicas = Electronica::with(['equipo', 'tecnico', 'stocks'])
+                ->withSum(['abonos' => fn ($q) => $q->where('anulado', false)], 'monto')
                 ->whereHas('equipo', function ($q) use ($cliente) {
                     $q->where('cliente_id', $cliente->id);
                 })
                 ->where('anulado', false)
                 ->orderBy('created_at', 'desc')
+                ->limit(100)
                 ->get();
         }
 

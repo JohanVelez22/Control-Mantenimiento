@@ -143,7 +143,7 @@ Route::middleware(['auth', 'prevent-back-history', 'password.cambio'])->group(fu
         Route::post('caja/{movimiento}/duplicate', [MovimientoCajaController::class, 'duplicate'])->name('caja.duplicate');
         Route::post('caja/{movimiento}/abonos', [MovimientoCajaController::class, 'storeAbono'])->name('caja.abonos.store');
         Route::post('caja/concepto', [MovimientoCajaController::class, 'storeConcepto'])->name('caja.concepto.store');
-        Route::resource('conceptos', ConceptoCajaController::class)->except(['create', 'show']);
+        Route::resource('conceptos', ConceptoCajaController::class)->except(['create', 'show'])->middleware('can:manage-caja');
 
         // Abonos (anidados)
         Route::post('mantenimientos/{mantenimiento}/abonos', [AbonoController::class, 'store'])->name('abonos.store');

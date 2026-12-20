@@ -21,4 +21,7 @@ return [
     // Binarios de MySQL. Vacío = búsqueda automática en rutas conocidas de ServBay / Linux.
     'mysqldump_path' => env('MYSQLDUMP_PATH'),
     'mysql_path' => env('MYSQL_PATH'),
+
+    // Deshabilitado por defecto en producción para evitar git pull / composer / npm desde el servidor web.
+    'allow_web_git_update' => (bool) env('ALLOW_WEB_GIT_UPDATE', false),
 ];

@@ -15,7 +15,7 @@
 
     # Mitigación CVE-2024-4577 (PHP CGI Argument Injection en Windows)
     RewriteCond %{QUERY_STRING} ^(%2d|-)[^\x00]*$ [NC,OR]
-    RewriteCond %{QUERY_STRING} (%ad|-d|-s|-u|-w) [NC]
+    RewriteCond %{QUERY_STRING} %ad [NC]
     RewriteRule .* - [F,L]
 
     # Redirect Trailing Slashes If Not A Folder...

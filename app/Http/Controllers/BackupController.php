@@ -317,8 +317,14 @@ class BackupController extends Controller
             return $resp;
         }
 
-        // Prevenir path traversal de forma estricta
-        if (! preg_match('/^[a-zA-Z0-9_\-\.]+$/', $filename) || str_contains($filename, '..')) {
+        // Prevenir path traversal y restringir estrictamente a extensiones de respaldo válidas (P1-SEC-01)
+        $extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+        if (
+            ! preg_match('/^[a-zA-Z0-9_\-\.]+$/', $filename)
+            || str_contains($filename, '..')
+            || strcasecmp($filename, ManifiestoRespaldos::ARCHIVO) === 0
+            || ! in_array($extension, ['sql', 'zip', 'gz'], true)
+        ) {
             abort(400, 'Nombre de archivo no válido.');
         }
 
@@ -355,7 +361,13 @@ class BackupController extends Controller
             return $resp;
         }
 
-        if (! preg_match('/^[a-zA-Z0-9_\-\.]+$/', $filename) || str_contains($filename, '..')) {
+        $extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+        if (
+            ! preg_match('/^[a-zA-Z0-9_\-\.]+$/', $filename)
+            || str_contains($filename, '..')
+            || strcasecmp($filename, ManifiestoRespaldos::ARCHIVO) === 0
+            || ! in_array($extension, ['sql', 'zip', 'gz'], true)
+        ) {
             return response()->json(['success' => false, 'message' => 'Nombre de archivo no válido.'], 400);
         }
 
@@ -511,7 +523,13 @@ class BackupController extends Controller
         }
 
         // Prevenir path traversal estrictamente
-        if (! preg_match('/^[a-zA-Z0-9_\-\.]+$/', $filename) || str_contains($filename, '..')) {
+        $extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+        if (
+            ! preg_match('/^[a-zA-Z0-9_\-\.]+$/', $filename)
+            || str_contains($filename, '..')
+            || strcasecmp($filename, ManifiestoRespaldos::ARCHIVO) === 0
+            || ! in_array($extension, ['sql', 'zip', 'gz'], true)
+        ) {
             return response()->json(['success' => false, 'message' => 'Nombre de archivo no válido.'], 400);
         }
 
@@ -613,7 +631,21 @@ class BackupController extends Controller
                 $tempExtractDir = $dir.DIRECTORY_SEPARATOR.'temp_restore_'.uniqid();
                 File::makeDirectory($tempExtractDir, 0755, true);
 
-                // Prevenir Zip Slip: validar cada entrada antes de extraer
+                // Prevenir Zip Slip y Zip Bomb: validar cada entrada y tamaño descomprimido antes de extraer
+                $maxZipFiles = 5000;
+                $maxUncompressedBytes = 2 * 1024 * 1024 * 1024; // 2 GB
+                $totalUncompressedBytes = 0;
+
+                if ($zip->numFiles > $maxZipFiles) {
+                    $zip->close();
+                    File::deleteDirectory($tempExtractDir);
+
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'El paquete de respaldo excede el límite máximo de archivos permitidos.',
+                    ], 400);
+                }
+
                 for ($i = 0; $i < $zip->numFiles; $i++) {
                     $entryName = $zip->getNameIndex($i);
                     if ($entryName === false) {
@@ -627,6 +659,19 @@ class BackupController extends Controller
                             'success' => false,
                             'message' => 'El paquete de respaldo contiene rutas de archivo no permitidas (Zip Slip detectado).',
                         ], 400);
+                    }
+                    $stat = $zip->statIndex($i);
+                    if (is_array($stat) && isset($stat['size'])) {
+                        $totalUncompressedBytes += (int) $stat['size'];
+                        if ($totalUncompressedBytes > $maxUncompressedBytes) {
+                            $zip->close();
+                            File::deleteDirectory($tempExtractDir);
+
+                            return response()->json([
+                                'success' => false,
+                                'message' => 'El paquete de respaldo excede el tamaño máximo descomprimido permitido.',
+                            ], 400);
+                        }
                     }
                 }
 
@@ -849,6 +894,14 @@ class BackupController extends Controller
     {
         if ($resp = $this->ensureAdmin()) {
             return $resp;
+        }
+
+        if (app()->isProduction() && ! config('backup.allow_web_git_update', false)) {
+            return response()->json([
+                'success' => false,
+                'status' => 'disabled',
+                'message' => 'La actualización web desde GitHub está deshabilitada en producción. Realice el despliegue por CLI o defina ALLOW_WEB_GIT_UPDATE=true.',
+            ], 403);
         }
 
         if ($error = $this->confirmarClave($request)) {

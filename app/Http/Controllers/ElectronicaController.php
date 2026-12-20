@@ -131,7 +131,9 @@ class ElectronicaController extends Controller
     {
         Gate::authorize('view', $electronica);
         $electronica->load(['equipo.cliente', 'equipo.proveedor', 'tecnico', 'user', 'stocks', 'abonos.user', 'abonos.movimientoCaja']);
-        $stocks_disponibles = Stock::activos()->where('cantidad', '>', 0)->orderBy('producto')->get();
+        $stocks_disponibles = auth()->user()->isInvitado()
+            ? collect()
+            : Stock::activos()->where('cantidad', '>', 0)->orderBy('producto')->get();
         $historial = auth()->user()->isAdmin() ? Evento::historialDeOrden($electronica) : null;
         $historialUrl = route('eventos.index', ['modelo_tipo' => Electronica::class, 'modelo_id' => $electronica->id]);
 

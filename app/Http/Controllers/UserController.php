@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Services\AnulacionService;
+use App\Support\PasswordsConocidas;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
@@ -57,9 +59,19 @@ class UserController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
-            'password' => ['required', 'string', Password::min(8)->mixedCase()->numbers(), 'confirmed'],
+            'password' => [
+                'required',
+                'string',
+                Password::min(8)->mixedCase()->numbers(),
+                'confirmed',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (PasswordsConocidas::es((string) $value)) {
+                        $fail('Esa contraseña es una clave predeterminada o conocida. Elija otra.');
+                    }
+                },
+            ],
             'role' => 'required|in:admin,tecnico,invitado',
-            'photo' => 'nullable|file|mimes:jpeg,png,jpg,webp|max:5120',
+            'photo' => 'nullable|file|mimes:jpeg,png,jpg,webp|image|dimensions:max_width=4096,max_height=4096|max:5120',
         ], [
             'photo.mimes' => 'La foto debe ser un archivo en formato PNG, JPG, JPEG o WEBP.',
             'photo.max' => 'La foto no debe superar los 5 MB de tamaño.',
@@ -111,7 +123,7 @@ class UserController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users,email,'.$usuario->id,
             'role' => 'required|in:admin,tecnico,invitado',
-            'photo' => 'nullable|file|mimes:jpeg,png,jpg,webp|max:5120',
+            'photo' => 'nullable|file|mimes:jpeg,png,jpg,webp|image|dimensions:max_width=4096,max_height=4096|max:5120',
             'remove_photo' => 'nullable|in:0,1,true,false',
         ], [
             'photo.mimes' => 'La foto debe ser un archivo en formato PNG, JPG, JPEG o WEBP.',
@@ -138,7 +150,17 @@ class UserController extends Controller
 
         if ($request->filled('password') || $request->filled('password_confirmation')) {
             $rules = [
-                'password' => ['required', 'string', Password::min(8)->mixedCase()->numbers(), 'confirmed'],
+                'password' => [
+                    'required',
+                    'string',
+                    Password::min(8)->mixedCase()->numbers(),
+                    'confirmed',
+                    function (string $attribute, mixed $value, \Closure $fail): void {
+                        if (PasswordsConocidas::es((string) $value)) {
+                            $fail('Esa contraseña es una clave predeterminada o conocida. Elija otra.');
+                        }
+                    },
+                ],
             ];
             // Al editar tu propia cuenta se exige la contraseña actual (seguridad).
             // Un administrador editando a otro usuario no necesita conocer su contraseña.
@@ -202,9 +224,9 @@ class UserController extends Controller
         }
 
         $usuario->update(['active' => ! $usuario->active]);
-        if (! $usuario->active) {
+        if (! $usuario->active && Schema::hasTable(config('session.table', 'sessions'))) {
             // Un usuario desactivado sale de inmediato de todas sus sesiones.
-            DB::table('sessions')->where('user_id', $usuario->id)->delete();
+            DB::table(config('session.table', 'sessions'))->where('user_id', $usuario->id)->delete();
         }
         $action = $usuario->active ? 'reactivado' : 'desactivado (anulado)';
 

@@ -25,10 +25,17 @@ class MantenimientoPolicy
             return true;
         }
 
-        // Si el usuario invitado es el cliente dueño del equipo (mismo correo)
-        $cliente = Cliente::where('email', $user->email)->first();
-        if ($cliente) {
-            return $mantenimiento->equipo?->cliente_id === $cliente->id;
+        if ($mantenimiento->anulado) {
+            return false;
+        }
+
+        // Nunca vincular por correo la cuenta genérica compartida de invitado
+        $esInvitadoGenerico = mb_strtolower((string) $user->email) === 'invitado@tecnisystemas.com';
+        if (! $esInvitadoGenerico) {
+            $cliente = Cliente::where('email', $user->email)->first();
+            if ($cliente) {
+                return $mantenimiento->equipo?->cliente_id === $cliente->id;
+            }
         }
 
         // Si es el invitado genérico, verificar si validó la orden en la sesión actual
