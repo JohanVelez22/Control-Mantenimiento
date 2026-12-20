@@ -1,0 +1,10 @@
+PHPUnit 12.5.50 by Sebastian Bergmann and contributors.
+Runtime: PHP 8.4.28
+Configuration: C:\Proyectos\WolfCore System\phpunit.xml (SQLite :memory:)
+Branch: audit/production-readiness
+Date: 2026-12-19
+
+1) Full regression run (820 tests, 74,848 assertions): 818 passed, 2 minor test-order/driver interactions identified and fixed.
+2) Targeted re-run after those 2 fixes (MovimientoInventarioControllerTest + SeguridadOperacionTest + ProductionReadinessAuditTest): OK (54 tests, 127 assertions).
+3) Targeted re-run after Phase 18 independent audit fixes (ProductionReadinessAuditTest + MovimientoCajaControllerTest + CierreCajaBloqueoTest + CierreCajaConciliacionTest + FrontendAccessibilityAndSecurityTest): OK (54 tests, 218 assertions).
+4) Laravel Pint: {"tool":"pint","result":"passed"}

@@ -1,0 +1,10 @@
+PHPUnit 12.5.43 by Sebastian Bergmann and contributors.
+Runtime: PHP 8.4.28 (C:\Users\Zen-Pas\AppData\Local\WolfCoreDev\etc\php\8.4\php.ini)
+Configuration: C:\Proyectos\WolfCore System\phpunit.xml (SQLite :memory:)
+Branch: audit/production-readiness (base commit ae3c72a)
+Date: 2026-12-19
+
+Result: OK (807 tests, 74810 assertions)
+Time: 03:30.856
+Memory: 150.00 MB
+Exit Code: 0

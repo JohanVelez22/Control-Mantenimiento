@@ -1,0 +1,12 @@
+Command: composer.cmd audit --no-interaction
+Date: 2026-12-19
+Branch: audit/production-readiness
+
+Before update (base commit ae3c72a):
+  Found 72 security vulnerability advisories affecting 12 packages.
+
+After update (Laravel 13.48.0, Symfony 8.2.2, Guzzle 8.8.1, Carbon 3.16.0, CommonMark 2.10.15, phpdotenv 5.8.1):
+  No security vulnerability advisories found.
+
+NPM production audit (npm.cmd audit --omit=dev):
+  found 0 vulnerabilities
