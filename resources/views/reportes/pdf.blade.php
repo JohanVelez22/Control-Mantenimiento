@@ -1,11 +1,11 @@
 @php
-    $empresa = \App\Models\Configuracion::first() ?? new \App\Models\Configuracion();
+    $empresa = \App\Models\Configuracion::getGlobal();
     $logoBase64 = null;
     if ($empresa->logo_path && \Illuminate\Support\Facades\Storage::disk('public')->exists($empresa->logo_path)) {
-        
-        $type = pathinfo($empresa->logo_path, PATHINFO_EXTENSION);
+        $type = strtolower((string) pathinfo($empresa->logo_path, PATHINFO_EXTENSION));
+        $mime = $type === 'svg' ? 'svg+xml' : ($type === 'jpg' ? 'jpeg' : $type);
         $data = \Illuminate\Support\Facades\Storage::disk('public')->get($empresa->logo_path);
-        $logoBase64 = 'data:image/' . $type . ';base64,' . base64_encode($data);
+        $logoBase64 = 'data:image/' . $mime . ';base64,' . base64_encode($data);
     }
 @endphp
 <!DOCTYPE html>
@@ -18,7 +18,10 @@
         @page {
             margin: 25px 30px;
         }
-        body { font-family: sans-serif; font-size: 9px; color: #1a202c; background: #fff; margin: 25px 30px !important; }
+        body { font-family: 'DejaVu Sans', sans-serif; font-size: 9px; color: #1a202c; background: #fff; margin: 0; }
+        thead { display: table-header-group; }
+        tr { page-break-inside: avoid; }
+        td, th { overflow-wrap: break-word; word-break: break-word; }
 
         .report-header {
             display: table;

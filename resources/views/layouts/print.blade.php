@@ -114,7 +114,8 @@
         }
         .totals td.lbl { font-weight: bold; text-align: right; }
         .totals td.val { text-align: right; border-bottom: 1px solid #ddd; }
-        .totals tr.grand-total td { font-size: 6.5pt; font-weight: bold; border-top: 1.5px solid #000; border-bottom: none; padding: 1px 2px; }
+        .totals tr.grand-total td { font-size: 8.5pt; font-weight: bold; border-top: 1.5px solid #000; border-bottom: none; padding: 2px 3px; }
+        td, th, .info-col p { overflow-wrap: break-word; word-break: break-word; }
         
         .clearfix::after { content: ""; clear: both; display: table; }
 

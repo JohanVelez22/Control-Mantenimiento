@@ -1,11 +1,11 @@
 @php
-    $empresa = \App\Models\Configuracion::first() ?? new \App\Models\Configuracion();
+    $empresa = \App\Models\Configuracion::getGlobal();
     $logoBase64 = null;
     if ($empresa->logo_path && \Illuminate\Support\Facades\Storage::disk('public')->exists($empresa->logo_path)) {
-        
-        $type = pathinfo($empresa->logo_path, PATHINFO_EXTENSION);
+        $type = strtolower((string) pathinfo($empresa->logo_path, PATHINFO_EXTENSION));
+        $mime = $type === 'svg' ? 'svg+xml' : ($type === 'jpg' ? 'jpeg' : $type);
         $data = \Illuminate\Support\Facades\Storage::disk('public')->get($empresa->logo_path);
-        $logoBase64 = 'data:image/' . $type . ';base64,' . base64_encode($data);
+        $logoBase64 = 'data:image/' . $mime . ';base64,' . base64_encode($data);
     }
 @endphp
 <!DOCTYPE html>
@@ -20,13 +20,16 @@
         }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
-            font-family: sans-serif;
+            font-family: 'DejaVu Sans', sans-serif;
             font-size: 8.2px;
             color: #000000;
             background: #fff;
             line-height: 1.35;
             margin: 0; /* X-22: el margen lo define @page; repetirlo aquí lo duplicaba */
         }
+        thead { display: table-header-group; }
+        tr { page-break-inside: avoid; }
+        td, th { overflow-wrap: break-word; word-break: break-word; }
 
         /* ─── HEADER ─── */
         .report-header {

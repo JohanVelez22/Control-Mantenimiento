@@ -167,6 +167,7 @@
     </div>
 </div>
 
+@once
 @push('scripts')
 <script>
     // Funciones genéricas para abrir/cerrar modales
@@ -220,3 +221,4 @@
     });
 </script>
 @endpush
+@endonce

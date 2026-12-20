@@ -77,7 +77,7 @@ html.dark .glass-input:has(#utilidad:focus) {
 }
 
 .glass-input::placeholder {
-  color: #94A3B8;
+  color: #64748B;
 }
 
 #efectivo_real_visual {
@@ -140,9 +140,9 @@ textarea:focus::placeholder,
   opacity: 0 !important;
 }
 
-/* Quitar recuadro o anillo de foco persistente en checkboxes y radios al hacer clic */
-input[type="checkbox"]:focus,
-input[type="radio"]:focus {
+/* Quitar recuadro o anillo de foco al hacer clic con ratón, preservando :focus-visible por teclado (WCAG 2.4.7) */
+input[type="checkbox"]:focus:not(:focus-visible),
+input[type="radio"]:focus:not(:focus-visible) {
   outline: none !important;
   box-shadow: none !important;
   --tw-ring-shadow: 0 0 #0000 !important;
@@ -213,12 +213,33 @@ input[type="password"]::-ms-clear {
   user-select: none !important;
 }
 
-/* El icono del ojo permanece neutral, sin iluminarse ni cambiar de color */
+/* El icono del ojo permanece neutral al clic, pero conserva anillo visible al navegar con teclado (WCAG 2.4.7) */
 .ts-password-toggle,
 .ts-password-toggle:hover,
-.ts-password-toggle:focus,
-.ts-password-toggle:focus-visible,
+.ts-password-toggle:focus:not(:focus-visible),
 .ts-password-toggle:active {
+  color: #64748B !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  transform: translateY(-50%) !important;
+}
+
+.ts-password-toggle:focus-visible {
+  color: #2563EB !important;
+  background: transparent !important;
+  outline: 2px solid #2563EB !important;
+  outline-offset: 2px !important;
+  border-radius: 6px !important;
+  transform: translateY(-50%) !important;
+}
+
+html.dark .ts-password-toggle,
+html.dark .ts-password-toggle:hover,
+html.dark .ts-password-toggle:focus:not(:focus-visible),
+html.dark .ts-password-toggle:active {
   color: #94A3B8 !important;
   background: transparent !important;
   background-color: transparent !important;
@@ -228,17 +249,11 @@ input[type="password"]::-ms-clear {
   transform: translateY(-50%) !important;
 }
 
-html.dark .ts-password-toggle,
-html.dark .ts-password-toggle:hover,
-html.dark .ts-password-toggle:focus,
-html.dark .ts-password-toggle:focus-visible,
-html.dark .ts-password-toggle:active {
-  color: #94A3B8 !important;
-  background: transparent !important;
-  background-color: transparent !important;
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
+html.dark .ts-password-toggle:focus-visible {
+  color: #60A5FA !important;
+  outline: 2px solid #60A5FA !important;
+  outline-offset: 2px !important;
+  border-radius: 6px !important;
   transform: translateY(-50%) !important;
 }
 

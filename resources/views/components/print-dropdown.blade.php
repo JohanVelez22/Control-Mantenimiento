@@ -6,7 +6,7 @@
 ])
 
 @php
-    $empresa = \App\Models\Configuracion::first();
+    $empresa = \App\Models\Configuracion::getGlobal();
     $formatoActivo = $empresa->formato_factura ?? 'estandar';
     $separator = str_contains($url, '?') ? '&' : '?';
     $posUrl = $url . $separator . 'formato=pos';
@@ -26,6 +26,10 @@
 
     {{-- Flecha desplegable compacta --}}
     <button type="button" 
+            id="{{ $id }}-toggle"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            aria-controls="{{ $id }}-menu"
             onclick="togglePrintMenu('{{ $id }}', event)" 
             class="print-arrow-btn hover:opacity-80 transition-opacity"
             title="Elegir formato de impresión" aria-label="Elegir formato de impresión">
@@ -35,8 +39,8 @@
     </button>
 
     {{-- Desplegable con diseño y tonalidad homogénea al sistema (.ts-dropdown .ts-dropdown-solid) --}}
-    <div id="{{ $id }}-menu" class="ts-dropdown ts-dropdown-solid hidden" 
-         style="position: absolute; left: 50%; transform: translateX(-50%); top: calc(100% + 4px); min-width: 220px; width: max-content; text-align: left; box-sizing: border-box; z-index: 99999; padding: 0 !important; overflow: hidden !important;">
+    <div id="{{ $id }}-menu" role="menu" class="ts-dropdown ts-dropdown-solid hidden" 
+         style="position: absolute; right: 0; top: calc(100% + 4px); min-width: 220px; max-width: calc(100vw - 1.5rem); width: max-content; text-align: left; box-sizing: border-box; z-index: 99999; padding: 0 !important; overflow: hidden !important;">
         
         <a href="{{ $posUrl }}" target="_blank" rel="noopener noreferrer" 
            class="option {{ $formatoActivo === 'pos' ? 'selected' : '' }}" 
@@ -81,10 +85,13 @@ function togglePrintMenu(id, e) {
     document.querySelectorAll('.ts-dropdown').forEach(m => {
         if (m.id && m.id.endsWith('-menu')) m.classList.add('hidden');
     });
+    document.querySelectorAll('[id$="-toggle"][aria-expanded]').forEach(b => b.setAttribute('aria-expanded', 'false'));
     document.querySelectorAll('[id$="-arrow"]').forEach(a => a.style.transform = '');
 
     if (willOpen) {
         menu.classList.remove('hidden');
+        const toggleBtn = document.getElementById(id + '-toggle');
+        if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'true');
         if (arrow) arrow.style.transform = 'rotate(180deg)';
         if (container) {
             container.style.zIndex = '9999';
@@ -100,6 +107,8 @@ function closePrintMenuDelayed(id) {
         const arrow = document.getElementById(id + '-arrow');
         const container = document.getElementById(id + '-container');
         if (menu) menu.classList.add('hidden');
+        const toggleBtn = document.getElementById(id + '-toggle');
+        if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
         if (arrow) arrow.style.transform = '';
         if (container) {
             container.style.zIndex = '';
@@ -119,6 +128,7 @@ document.addEventListener('click', function(e) {
         document.querySelectorAll('.ts-dropdown').forEach(m => {
             if (m.id && m.id.endsWith('-menu')) m.classList.add('hidden');
         });
+        document.querySelectorAll('[id$="-toggle"][aria-expanded]').forEach(b => b.setAttribute('aria-expanded', 'false'));
         document.querySelectorAll('[id$="-arrow"]').forEach(a => a.style.transform = '');
     }
 });

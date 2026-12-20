@@ -1365,7 +1365,12 @@ function renderBackupFiles(files, totalFiles, totalSize, maxCopies, latest) {
         return;
     }
 
+    const esc = (v) => typeof window.escapeHtml === 'function'
+        ? window.escapeHtml(String(v ?? ''))
+        : String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
     let html = `
+        <div class="overflow-x-auto">
         <table class="backup-table">
             <thead>
                 <tr>
@@ -1379,10 +1384,14 @@ function renderBackupFiles(files, totalFiles, totalSize, maxCopies, latest) {
     `;
 
     files.forEach(f => {
+        const safeName = esc(f.name);
+        const safeFecha = esc(f.fecha);
+        const safeRel = esc(f.fecha_relativa);
+        const safeSize = esc(f.size_formatted);
         let icon = '📄';
-        if (f.name.startsWith('backup_integral')) {
+        if (String(f.name).startsWith('backup_integral')) {
             icon = '📦';
-        } else if (f.name.startsWith('backup_bd_multimedia') || f.extension === 'zip') {
+        } else if (String(f.name).startsWith('backup_bd_multimedia') || f.extension === 'zip') {
             icon = '🗜️';
         }
 
@@ -1391,32 +1400,32 @@ function renderBackupFiles(files, totalFiles, totalSize, maxCopies, latest) {
                 <td class="pl-4">
                     <div class="flex items-center gap-2 truncate max-w-[220px] sm:max-w-xs">
                         <span class="text-base shrink-0">${icon}</span>
-                        <span class="backup-file-name truncate" title="${f.name}">${f.name}</span>
+                        <span class="backup-file-name truncate" title="${safeName}">${safeName}</span>
                     </div>
                 </td>
                 <td class="text-center">
-                    <div class="backup-file-date">${f.fecha}</div>
-                    <div class="backup-file-rel">${f.fecha_relativa}</div>
+                    <div class="backup-file-date">${safeFecha}</div>
+                    <div class="backup-file-rel">${safeRel}</div>
                 </td>
                 <td class="backup-file-size whitespace-nowrap text-center">
-                    ${f.size_formatted}
+                    ${safeSize}
                 </td>
                 <td class="text-center whitespace-nowrap">
                     <div class="flex items-center justify-center gap-1.5">
-                        <button type="button" onclick="descargarRespaldo('${f.name}')" class="btn-backup-download" title="Descargar copia de seguridad" aria-label="Descargar ${f.name}">
+                        <button type="button" data-backup-action="download" data-backup-file="${safeName}" class="btn-backup-download" title="Descargar copia de seguridad" aria-label="Descargar ${safeName}">
                             <span aria-hidden="true">⬇️</span>
                         </button>
-                        ${f.name.startsWith('backup_integral') ? `
-                            <button type="button" onclick="updateSystemFromGit('${f.name}')" class="btn-backup-update" title="Actualizar sistema desde GitHub" aria-label="Actualizar sistema desde GitHub">
-                                <span>🚀</span>
+                        ${String(f.name).startsWith('backup_integral') ? `
+                            <button type="button" data-backup-action="git-update" data-backup-file="${safeName}" class="btn-backup-update" title="Actualizar sistema desde GitHub" aria-label="Actualizar sistema desde GitHub">
+                                <span aria-hidden="true">🚀</span>
                             </button>
                         ` : `
-                            <button type="button" onclick="restoreBackupFile('${f.name}')" class="btn-backup-restore" title="Restaurar copia de seguridad" aria-label="Restaurar copia de seguridad">
-                                <span>🔄</span>
+                            <button type="button" data-backup-action="restore" data-backup-file="${safeName}" class="btn-backup-restore" title="Restaurar copia de seguridad" aria-label="Restaurar copia de seguridad">
+                                <span aria-hidden="true">🔄</span>
                             </button>
                         `}
-                        <button type="button" onclick="deleteBackupFile('${f.name}')" class="btn-backup-delete" title="Eliminar respaldo" aria-label="Eliminar respaldo">
-                            <span>🗑️</span>
+                        <button type="button" data-backup-action="delete" data-backup-file="${safeName}" class="btn-backup-delete" title="Eliminar respaldo" aria-label="Eliminar respaldo">
+                            <span aria-hidden="true">🗑️</span>
                         </button>
                     </div>
                 </td>
@@ -1427,9 +1436,24 @@ function renderBackupFiles(files, totalFiles, totalSize, maxCopies, latest) {
     html += `
             </tbody>
         </table>
+        </div>
     `;
 
     container.innerHTML = html;
+
+    if (!container.dataset.backupDelegated) {
+        container.dataset.backupDelegated = 'true';
+        container.addEventListener('click', function (ev) {
+            const btn = ev.target.closest('button[data-backup-action]');
+            if (!btn) return;
+            const file = btn.getAttribute('data-backup-file') || '';
+            const action = btn.getAttribute('data-backup-action');
+            if (action === 'download') descargarRespaldo(file);
+            else if (action === 'git-update') updateSystemFromGit(file);
+            else if (action === 'restore') restoreBackupFile(file);
+            else if (action === 'delete') deleteBackupFile(file);
+        });
+    }
 }
 
 async function executeManualBackup() {
@@ -1580,7 +1604,7 @@ function deleteBackupFile(filename) {
                 <!-- Nombre del archivo: ÚNICO campo con borde, sin barra horizontal y desplazamiento natural como campo de descripción -->
                 <div class="p-2.5 sm:p-3 rounded-xl bg-slate-100/60 dark:bg-slate-900/80 border border-red-500/30 text-red-700 dark:text-red-300 font-mono text-[11px] sm:text-xs flex items-center gap-2.5 shadow-sm min-w-0 cursor-text" onclick="this.querySelector('input')?.focus()">
                     <span class="text-sm shrink-0 select-none">📄</span>
-                    <input type="text" readonly value="${filename}" class="backup-filename-input text-slate-800 dark:text-slate-100 font-semibold" title="${filename}">
+                    <input type="text" readonly value="${window.escapeHtml ? window.escapeHtml(filename) : String(filename).replace(/[&<>"']/g, '')}" class="backup-filename-input text-slate-800 dark:text-slate-100 font-semibold" title="${window.escapeHtml ? window.escapeHtml(filename) : String(filename).replace(/[&<>"']/g, '')}">
                 </div>
 
                 <!-- Descripción: Desplazada un poco más a la derecha horizontalmente -->
@@ -1693,7 +1717,7 @@ function restoreBackupFile(filename) {
                 <!-- Nombre del archivo: ÚNICO campo con borde, sin barra horizontal y desplazamiento natural como campo de descripción -->
                 <div class="p-2.5 sm:p-3 rounded-xl bg-slate-100/60 dark:bg-slate-900/80 border border-blue-500/30 text-blue-700 dark:text-blue-300 font-mono text-[11px] sm:text-xs flex items-center gap-2.5 shadow-sm min-w-0 cursor-text" onclick="this.querySelector('input')?.focus()">
                     <span class="text-sm shrink-0 select-none">📄</span>
-                    <input type="text" readonly value="${filename}" class="backup-filename-input text-slate-800 dark:text-slate-100 font-semibold" title="${filename}">
+                    <input type="text" readonly value="${window.escapeHtml ? window.escapeHtml(filename) : String(filename).replace(/[&<>"']/g, '')}" class="backup-filename-input text-slate-800 dark:text-slate-100 font-semibold" title="${window.escapeHtml ? window.escapeHtml(filename) : String(filename).replace(/[&<>"']/g, '')}">
                 </div>
 
                 <!-- Descripción: Desplazada un poco más a la derecha horizontalmente -->
@@ -1764,7 +1788,7 @@ function updateSystemFromGit(filename) {
                 <!-- Nombre de la copia de respaldo: ÚNICO campo con borde, sin barra horizontal y desplazamiento natural como campo de descripción -->
                 <div class="p-2.5 sm:p-3 rounded-xl bg-slate-100/60 dark:bg-slate-900/80 border border-blue-500/30 text-blue-700 dark:text-blue-300 font-mono text-[11px] sm:text-xs flex items-center gap-2.5 shadow-sm min-w-0 cursor-text" onclick="this.querySelector('input')?.focus()">
                     <span class="text-sm shrink-0 select-none">📦</span>
-                    <input type="text" readonly value="${filename}" class="backup-filename-input text-slate-800 dark:text-slate-100 font-semibold" title="${filename}">
+                    <input type="text" readonly value="${window.escapeHtml ? window.escapeHtml(filename) : String(filename).replace(/[&<>"']/g, '')}" class="backup-filename-input text-slate-800 dark:text-slate-100 font-semibold" title="${window.escapeHtml ? window.escapeHtml(filename) : String(filename).replace(/[&<>"']/g, '')}">
                 </div>
 
                 <!-- Descripción: Desplazada un poco más a la derecha horizontalmente -->

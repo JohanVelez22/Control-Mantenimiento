@@ -98,6 +98,7 @@
 <body class="ts-bg text-gray-800 dark:text-gray-100 overflow-x-hidden antialiased">
 
     @auth
+    <a href="#ts-main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[99999] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-blue-600 focus:text-white focus:font-bold focus:shadow-lg no-print">Saltar al contenido principal</a>
     <!-- Envoltura Principal -->
     <div class="flex min-h-screen">
         
@@ -1505,8 +1506,37 @@
             modal.classList.add('opacity-0');
             card.classList.add('opacity-0');
             document.body.style.overflow = 'auto';
-            setTimeout(() => { modal.classList.add('hidden'); }, 200);
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                if (typeof restoreFocus === 'function') restoreFocus();
+            }, 200);
         }
+
+        // WCAG 2.1.2 / 2.4.3: mantener el foco con Tab dentro del modal abierto (soporta position:fixed)
+        document.addEventListener('keydown', function (e) {
+            if (e.key !== 'Tab') return;
+            const visibleDialogs = Array.from(document.querySelectorAll('[role="dialog"]:not(.hidden)')).filter(el => {
+                const s = getComputedStyle(el);
+                return s.display !== 'none' && s.visibility !== 'hidden' && el.getClientRects().length > 0;
+            });
+            const activeDialog = visibleDialogs[visibleDialogs.length - 1];
+            if (!activeDialog) return;
+            const focusables = Array.from(activeDialog.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+                .filter(el => {
+                    const s = getComputedStyle(el);
+                    return s.display !== 'none' && s.visibility !== 'hidden' && el.getClientRects().length > 0;
+                });
+            if (!focusables.length) return;
+            const first = focusables[0];
+            const last = focusables[focusables.length - 1];
+            if (e.shiftKey && (document.activeElement === first || !activeDialog.contains(document.activeElement))) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && (document.activeElement === last || !activeDialog.contains(document.activeElement))) {
+                e.preventDefault();
+                first.focus();
+            }
+        });
 
         // F-03: el manejador global de Escape busca closeTsNotifModal() a partir del id
         window.closeTsNotifModal = closeNotifModal;

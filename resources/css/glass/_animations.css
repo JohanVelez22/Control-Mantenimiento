@@ -32,3 +32,37 @@
   outline-offset: 2px;
   border-radius: 6px;
 }
+
+/* --- ACCESIBILIDAD: REDUCCIÓN DE MOVIMIENTO (WCAG 2.3.3) ------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* --- FALLBACK LIQUID GLASS SIN SOPORTE DE BACKDROP-FILTER ------------------------ */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-card,
+  .ts-modal-card,
+  #notif-panel,
+  .ts-dropdown,
+  .flatpickr-calendar {
+    background: rgba(255, 255, 255, 0.96) !important;
+  }
+
+  html.dark .glass-card,
+  html.dark .ts-modal-card,
+  html.dark #notif-panel,
+  html.dark .ts-dropdown,
+  html.dark .flatpickr-calendar {
+    background: rgba(15, 23, 42, 0.96) !important;
+  }
+}
