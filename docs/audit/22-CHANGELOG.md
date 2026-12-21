@@ -35,4 +35,14 @@
 - **`resources/views/layouts/print.blade.php` y 6 vistas PDF (`P2-UI-10`):** Corregido tamaño de `.grand-total` (`8.5pt`), fuente `'DejaVu Sans', sans-serif`, MIME SVG `image/svg+xml`, guardas de paginación `thead`/`tr` y `overflow-wrap: break-word`.
 
 ## Pruebas
-- **`tests/Feature/ProductionReadinessAuditTest.php`:** Añadidas 13 pruebas de regresión cubriendo todos los hallazgos críticos y altos corregidos.
+- **`tests/Feature/ProductionReadinessAuditTest.php`:** Añadidas **17 pruebas** de regresión cubriendo todos los hallazgos críticos, altos y de endurecimiento de Ronda 2.
+
+## Ronda 2 — Endurecimiento Adicional (RBAC, Concurrencia, SQL y WCAG)
+- **`app/Services/AnulacionService.php` (`P2-SEC-03`):** Trazabilidad nominal del administrador autorizador en `registrarMotivo()` / `eventos` cuando un `tecnico` ejecuta operaciones delegadas con clave administrativa.
+- **`app/Http/Controllers/StockController.php` & `ClienteController.php` (`P2-SEC-01`, `P1-1`):** Exigida clave administrativa a `tecnico` para modificar precios/utilidad en `Stock` o cambiar `Cliente.tipo_cliente`; revalidación post-lock de `$lockedStock->active`.
+- **`app/Services/EfectivoCaja.php` (`P1-FIN-1`):** Añadido helper `EfectivoCaja::serializar()` con `GET_LOCK`/`RELEASE_LOCK` en MySQL para serializar operaciones concurrentes de efectivo físico.
+- **`app/Http/Controllers/CierreCajaController.php` (`P3-5`):** `calcularDia()` consolidado a una sola consulta `selectRaw` agregada en SQL (sin hidratar modelos en memoria).
+- **`app/Http/Controllers/ReporteFinancieroController.php` (`P1-3`, `P2-1`, `P1-4`):** Consolidación de ~20 consultas agregadas de `reporteAcumulado()` en agregados `selectRaw`, eager loading de `equipo.proveedor` y guarda `limiteExportacion()` en exportación PDF.
+- **`app/Http/Controllers/MantenimientoController.php` & `ElectronicaController.php` (`P1-1`, `P2-3`):** Límite `costo` actualizado a `DECIMAL(12,2)` (`9999999999.99`) y revalidación post-lock de `anulado` en `update()`.
+- **`app/Services/StockService.php` & `app/Models/CotizacionItem.php` (`P1-1`, `P2-4`):** `darDeBaja()` bloquea productos inactivos tras `lockForUpdate()`; `CotizacionItem` incorpora `Auditable` y recalcula `subtotal` siempre al guardar.
+- **Accesibilidad y Seguridad Frontend (`P2-UI-8`, `P3-UI-14`, `P3-15`):** Contraste corregido en etiquetas cian (`#0E7490`) y etiquetas del sidebar oscuro (`#94A3B8`); `aria-expanded`/`aria-controls` en botón de menú móvil; `type="button"` en botones de notificación; `preconnect` de Google Fonts en `layouts/guest` y `layouts/consulta`; `rel="noopener noreferrer"` añadido a los 7 enlaces `target="_blank"` pendientes.

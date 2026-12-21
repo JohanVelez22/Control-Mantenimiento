@@ -192,8 +192,12 @@ html.dark .nav-item {
 .sidebar-brand-text {
   font-size: 11px;
   letter-spacing: 0.15em;
-  color: #06B6D4;
+  color: #0E7490;
   line-height: 1;
+}
+
+html.dark .sidebar-brand-text {
+  color: #22D3EE;
 }
 
 /* Cuando el sidebar está colapsado en desktop: ocultar todo el texto de marca */
@@ -311,7 +315,7 @@ html.dark .nav-item.active {
 }
 
 html.dark .nav-group-label {
-  color: #475569;
+  color: #94A3B8;
 }
 
 #ts-sidebar:hover .nav-group-label,

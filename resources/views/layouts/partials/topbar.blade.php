@@ -2,7 +2,7 @@
             <header id="ts-topbar" class="h-16 px-4 md:px-6 flex items-center justify-between no-print">
                 <!-- Izquierda: Toggle móvil afin al tema (Liquid Glass azul/cyan) -->
                 <div class="flex items-center gap-3">
-                    <button type="button" aria-label="Abrir menú" class="lg:hidden p-2.5 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 active:bg-blue-500/30 border border-blue-500/20 dark:border-cyan-500/30 text-blue-600 dark:text-cyan-400 hover:text-blue-700 dark:hover:text-cyan-300 transition-all duration-200 shadow-sm shadow-blue-500/10 flex items-center justify-center active:scale-95 group" onclick="toggleMobileSidebar()">
+                    <button type="button" id="ts-mobile-menu-btn" aria-label="Abrir menú" aria-expanded="false" aria-controls="ts-sidebar" class="lg:hidden p-2.5 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 active:bg-blue-500/30 border border-blue-500/20 dark:border-cyan-500/30 text-blue-600 dark:text-cyan-400 hover:text-blue-700 dark:hover:text-cyan-300 transition-all duration-200 shadow-sm shadow-blue-500/10 flex items-center justify-center active:scale-95 group" onclick="toggleMobileSidebar()">
                         <svg class="w-5 h-5 transition-transform group-hover:scale-105" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 6h16M4 12h16M4 18h16" />
                         </svg>
@@ -37,7 +37,7 @@
                         @endif
                         <div class="hidden md:flex flex-col text-left ml-2">
                             <span class="text-sm font-bold text-slate-800 dark:text-white leading-none">{{ auth()->check() ? auth()->user()->name : 'Invitado' }}</span>
-                            <span class="text-[10px] text-[#06B6D4] uppercase font-bold mt-1 tracking-wider">{{ ['admin' => 'Administrador', 'tecnico' => 'Técnico', 'invitado' => 'Invitado'][auth()->user()?->role] ?? 'Invitado' }}</span>
+                            <span class="text-[10px] text-[#0E7490] dark:text-[#22D3EE] uppercase font-bold mt-1 tracking-wider">{{ ['admin' => 'Administrador', 'tecnico' => 'Técnico', 'invitado' => 'Invitado'][auth()->user()?->role] ?? 'Invitado' }}</span>
                         </div>
                     </a>
 
@@ -79,7 +79,7 @@
                                 @if(isset($totalPendientes) && $totalPendientes > 0)
                                 <div class="flex flex-col">
                                     @if($mantPendientes > 0)
-                                    <button onclick="openNotifModal('mant'); document.getElementById('notif-dropdown').classList.add('hidden');"
+                                    <button type="button" onclick="openNotifModal('mant'); document.getElementById('notif-dropdown').classList.add('hidden');"
                                             class="notif-row w-full text-left px-4 py-2.5 flex items-center gap-3">
                                         <div class="w-7 h-7 rounded-md flex items-center justify-center shrink-0 text-sm" style="background:rgba(59,130,246,0.15);">🔧</div>
                                         <span class="text-sm font-semibold flex-1 text-slate-800 dark:text-slate-100">Mantenimiento</span>
@@ -87,7 +87,7 @@
                                     </button>
                                     @endif
                                     @if($elecPendientes > 0)
-                                    <button onclick="openNotifModal('elec'); document.getElementById('notif-dropdown').classList.add('hidden');"
+                                    <button type="button" onclick="openNotifModal('elec'); document.getElementById('notif-dropdown').classList.add('hidden');"
                                             class="notif-row w-full text-left px-4 py-2.5 flex items-center gap-3">
                                         <div class="w-7 h-7 rounded-md flex items-center justify-center shrink-0 text-sm" style="background:rgba(168,85,247,0.15);">⚡</div>
                                         <span class="text-sm font-semibold flex-1 text-slate-800 dark:text-slate-100">Electrónica</span>
@@ -95,7 +95,7 @@
                                     </button>
                                     @endif
                                     @if($cotPendientes > 0)
-                                    <button onclick="openNotifModal('cot'); document.getElementById('notif-dropdown').classList.add('hidden');"
+                                    <button type="button" onclick="openNotifModal('cot'); document.getElementById('notif-dropdown').classList.add('hidden');"
                                             class="notif-row w-full text-left px-4 py-2.5 flex items-center gap-3">
                                         <div class="w-7 h-7 rounded-md flex items-center justify-center shrink-0 text-sm" style="background:rgba(99,102,241,0.15);">📑</div>
                                         <span class="text-sm font-semibold flex-1 text-slate-800 dark:text-slate-100">Cotizaciones</span>
@@ -103,7 +103,7 @@
                                     </button>
                                     @endif
                                     @if($cajaPendientes > 0)
-                                    <button onclick="openNotifModal('caja'); document.getElementById('notif-dropdown').classList.add('hidden');"
+                                    <button type="button" onclick="openNotifModal('caja'); document.getElementById('notif-dropdown').classList.add('hidden');"
                                             class="notif-row w-full text-left px-4 py-2.5 flex items-center gap-3">
                                         <div class="w-7 h-7 rounded-md flex items-center justify-center shrink-0 text-sm" style="background:rgba(245,158,11,0.15);">💰</div>
                                         <span class="text-sm font-semibold flex-1 text-slate-800 dark:text-slate-100">Saldos / Caja</span>
@@ -112,7 +112,7 @@
                                     @endif
                                 </div>
                                 <!-- Footer CTA -->
-                                <button id="notif-footer" onclick="openNotifModal('all'); document.getElementById('notif-dropdown').classList.add('hidden');"
+                                <button type="button" id="notif-footer" onclick="openNotifModal('all'); document.getElementById('notif-dropdown').classList.add('hidden');"
                                         class="w-full py-2.5 text-xs font-bold text-center tracking-wide">
                                     Ver todos →
                                 </button>

@@ -7,8 +7,10 @@ use App\Models\CierreCaja;
 use App\Models\Cliente;
 use App\Models\ConceptoCaja;
 use App\Models\Cotizacion;
+use App\Models\CotizacionItem;
 use App\Models\Electronica;
 use App\Models\Equipo;
+use App\Models\Evento;
 use App\Models\Factura;
 use App\Models\FacturaItem;
 use App\Models\Mantenimiento;
@@ -539,5 +541,149 @@ class ProductionReadinessAuditTest extends TestCase
             ->assertSessionHas('error');
 
         $this->assertSame('pendiente', $cot->fresh()->estado);
+    }
+
+    public function test_p2_sec_01_tecnico_requiere_password_admin_para_cambiar_precio_de_stock(): void
+    {
+        $tecnico = User::factory()->create(['role' => 'tecnico', 'active' => true]);
+        $proveedor = Proveedor::create([
+            'nombre_razon_social' => 'Proveedor Precio Test',
+            'identificacion' => '900888777',
+            'email' => 'prov.precio@test.com',
+            'telefono' => '3008887777',
+            'direccion' => 'Calle 50',
+            'tipo_entidad' => 'empresa',
+            'active' => true,
+        ]);
+        $stock = Stock::create([
+            'codigo' => 'PRC-1',
+            'producto' => 'RAM 16GB',
+            'categoria' => 'Memorias',
+            'subcategoria' => 'DDR4',
+            'cantidad' => 5,
+            'proveedor_id' => $proveedor->id,
+            'precio_compra' => 100000,
+            'utilidad' => 30,
+            'precio_venta' => 130000,
+            'precio_tecnico' => 120000,
+            'active' => true,
+            'user_id' => $this->admin->id,
+        ]);
+
+        // Sin contraseña de admin, el técnico no puede bajar el precio de venta
+        $this->actingAs($tecnico)->put(route('stocks.update', $stock), [
+            'codigo' => 'PRC-1',
+            'producto' => 'RAM 16GB',
+            'categoria' => 'Memorias',
+            'subcategoria' => 'DDR4',
+            'cantidad' => 5,
+            'proveedor_id' => $proveedor->id,
+            'precio_compra' => 100000,
+            'utilidad' => 10,
+            'precio_venta' => 110000,
+        ])->assertSessionHasErrors(['admin_password']);
+
+        $this->assertEquals(130000.0, (float) $stock->fresh()->precio_venta);
+
+        // Con contraseña de admin válida, sí se permite
+        $this->actingAs($tecnico)->put(route('stocks.update', $stock), [
+            'codigo' => 'PRC-1',
+            'producto' => 'RAM 16GB',
+            'categoria' => 'Memorias',
+            'subcategoria' => 'DDR4',
+            'cantidad' => 5,
+            'proveedor_id' => $proveedor->id,
+            'precio_compra' => 100000,
+            'utilidad' => 10,
+            'precio_venta' => 110000,
+            'admin_password' => 'AuditClave#2026',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertEquals(110000.0, (float) $stock->fresh()->precio_venta);
+    }
+
+    public function test_p2_sec_01_tecnico_requiere_password_admin_para_cambiar_tipo_cliente(): void
+    {
+        $tecnico = User::factory()->create(['role' => 'tecnico', 'active' => true]);
+        $cliente = Cliente::create([
+            'nombres' => 'Ana',
+            'apellidos' => 'Gómez',
+            'tipo_identificacion' => 'cedula_ciudadania',
+            'identificacion' => '44556677',
+            'genero' => 'femenino',
+            'tipo_cliente' => 'cliente',
+            'movil' => '3004455667',
+        ]);
+
+        $this->actingAs($tecnico)->put(route('clientes.update', $cliente), [
+            'nombres' => 'Ana',
+            'apellidos' => 'Gómez',
+            'tipo_identificacion' => 'cedula_ciudadania',
+            'identificacion' => '44556677',
+            'genero' => 'femenino',
+            'tipo_cliente' => 'tecnico',
+            'movil' => '3004455667',
+        ])->assertSessionHasErrors(['admin_password']);
+
+        $this->assertSame('cliente', $cliente->fresh()->tipo_cliente);
+    }
+
+    public function test_p2_sec_03_anulacion_por_tecnico_registra_admin_autorizador_en_eventos(): void
+    {
+        $tecnico = User::factory()->create(['role' => 'tecnico', 'active' => true]);
+        $mov = MovimientoCaja::create([
+            'persona' => 'Trazabilidad Admin',
+            'fecha' => now()->toDateString(),
+            'concepto_id' => $this->concepto->id,
+            'tipo_movimiento' => 'ingreso',
+            'tipo_pago' => 'consignacion',
+            'monto' => 50000,
+            'estado' => 'activo',
+            'anulado' => false,
+            'user_id' => $tecnico->id,
+        ]);
+
+        $this->actingAs($tecnico)->post(route('caja.anular', $mov), [
+            'admin_password' => 'AuditClave#2026',
+            'motivo' => 'Error de digitación en monto',
+        ])->assertSessionHas('success');
+
+        $evento = Evento::where('accion', 'motivo_anulacion')
+            ->where('modelo_id', $mov->id)
+            ->latest('id')
+            ->first();
+
+        $this->assertNotNull($evento);
+        $this->assertStringContainsString($this->admin->name, (string) $evento->descripcion);
+    }
+
+    public function test_p2_cotizacion_item_recalcula_subtotal_al_actualizar(): void
+    {
+        $cliente = Cliente::create([
+            'nombres' => 'Cli',
+            'apellidos' => 'Item',
+            'identificacion' => '10101010',
+            'movil' => '3001010101',
+        ]);
+        $cot = Cotizacion::create([
+            'codigo' => 'COT-ITEM-1',
+            'cliente_id' => $cliente->id,
+            'fecha' => now()->toDateString(),
+            'validez_dias' => 15,
+            'total' => 20000,
+            'estado' => 'pendiente',
+            'user_id' => $this->admin->id,
+        ]);
+        $item = CotizacionItem::create([
+            'cotizacion_id' => $cot->id,
+            'tipo' => 'libre',
+            'descripcion' => 'Mantenimiento',
+            'cantidad' => 2,
+            'precio_unitario' => 10000,
+            'subtotal' => 20000,
+        ]);
+
+        $item->update(['cantidad' => 3, 'precio_unitario' => 15000]);
+        $this->assertEquals(45000.0, (float) $item->fresh()->subtotal);
     }
 }

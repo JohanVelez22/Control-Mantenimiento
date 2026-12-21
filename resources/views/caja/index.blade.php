@@ -194,7 +194,7 @@ $dimLight = $m->anulado ? 'opacity-60' : '';
 <td data-label="Acciones:" class="text-center w-28">
   <div class="actions-grid">
   <a href="{{ route('caja.show', $m->id) }}" class="btn-ghost btn-action-view w-8 h-8 flex items-center justify-center p-0 text-xs text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/10" title="Ver detalle" aria-label="Ver detalle">👁️</a>
-  <a href="{{ route('caja.print', $m->id) }}" target="_blank" class="btn-ghost btn-action-print w-8 h-8 flex items-center justify-center p-0 text-xs text-blue-600 dark:text-blue-400 hover:bg-blue-500/10" title="Imprimir" aria-label="Imprimir">🖨️</a>
+  <a href="{{ route('caja.print', $m->id) }}" target="_blank" rel="noopener noreferrer" class="btn-ghost btn-action-print w-8 h-8 flex items-center justify-center p-0 text-xs text-blue-600 dark:text-blue-400 hover:bg-blue-500/10" title="Imprimir" aria-label="Imprimir">🖨️</a>
   @if($m->factura_id)
   <a href="{{ route('inventario.facturas.show', $m->factura_id) }}" class="btn-ghost btn-action-view w-8 h-8 flex items-center justify-center p-0 text-xs text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10" title="Ver Factura {{ $m->factura?->numero_factura ?? '' }}" aria-label="Ver Factura {{ $m->factura?->numero_factura ?? '' }}">📄</a>
   @endif
