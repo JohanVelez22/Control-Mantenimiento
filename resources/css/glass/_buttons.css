@@ -160,7 +160,6 @@ label.btn-blue::before,
   color: white !important;
 }
 
-.btn-primary:active {}
 
 /* Calibración milimétrica para Guardar Programación */
 #btn-save-schedule {
@@ -194,7 +193,6 @@ label.btn-blue::before,
   color: white !important;
 }
 
-#btn-save-schedule:active {}
 
 #btn-save-schedule span {
   display: inline-flex !important;
@@ -231,9 +229,6 @@ label.btn-blue::before,
   margin: 0 !important;
 }
 
-#btn-execute-backup:hover {}
-
-#btn-execute-backup:active {}
 
 #btn-execute-backup span {
   display: inline-flex !important;
@@ -1854,7 +1849,6 @@ input[type="number"].no-spinners,
   color: white !important;
 }
 
-.btn-save:active {}
 
 /* ---- Botón cancelar formularios (Opción 3: Coral Ahumado / Rosa Viejo elegante) ---- */
 .btn-cancel {
@@ -1891,7 +1885,6 @@ input[type="number"].no-spinners,
   color: white !important;
 }
 
-.btn-cancel:active {}
 
 /* ---- Botón Cerrar en modales (Mismo color y acabado que Cancelar: Rojo Opaco / Coral Ahumado) ---- */
 .btn-close-modal {
@@ -1928,7 +1921,6 @@ input[type="number"].no-spinners,
   color: white !important;
 }
 
-.btn-close-modal:active {}
 
 /* ---- Botón guardar e imprimir ---- */
 .btn-save-print {
@@ -1964,7 +1956,6 @@ input[type="number"].no-spinners,
   color: white !important;
 }
 
-.btn-save-print:active {}
 
 /* ---- Botón conceptos (Dimensiones idénticas a btn-primary: 38px) ---- */
 .btn-concepts {
@@ -2096,7 +2087,6 @@ button.btn-compra[type="submit"] {
 
 .btn-cancel:active,
 .btn-venta:active,
-.btn-compra:active {}
 
 /* ---- Botón púrpura/violeta (Sólido Liquid Glass Violeta / Idéntico a btn-primary) ---- */
 .btn-purple {
@@ -2267,7 +2257,6 @@ html.dark .btn-glass:hover {
   color: #93C5FD;
 }
 
-.btn-glass:active {}
 
 /* ---- Botón Excel Liquid Glass (opción cristalina redondeada) ---- */
 .btn-excel-glass,
@@ -2321,7 +2310,6 @@ html.dark .btn-glass-excel:hover {
 }
 
 .btn-excel-glass:active,
-.btn-glass-excel:active {}
 
 /* ---- Botón PDF (rojo - Dimensiones idénticas a btn-primary: 38px) ---- */
 .btn-pdf {
@@ -2407,7 +2395,6 @@ html.dark .btn-ghost:hover {
   color: #93C5FD;
 }
 
-.btn-ghost:active {}
 
 /* ---- Botón Volver universal del sistema (⬅️) ---- */
 .btn-ghost.text-xl,
@@ -2809,7 +2796,6 @@ html.dark .btn-ghost[class*="border-"] {
 .btn-ghost-indigo:hover,
 .btn-ghost-orange:hover,
 .btn-ghost[class*="text-"]:hover,
-.btn-ghost[class*="border-"]:hover {}
 
 .btn-ghost-amber:active,
 .btn-ghost-red:active,
@@ -2820,7 +2806,6 @@ html.dark .btn-ghost[class*="border-"] {
 .btn-ghost-indigo:active,
 .btn-ghost-orange:active,
 .btn-ghost[class*="text-"]:active,
-.btn-ghost[class*="border-"]:active {}
 
 /* 1. Índigo / Azul Violeta (ej. Ver Factura) */
 .btn-ghost[class*="text-indigo"],
@@ -3466,7 +3451,6 @@ html.dark .modal-divider {
   box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.50) !important;
 }
 
-.btn-danger:active {}
 
 .btn-danger.btn-icon,
 .btn-icon-danger {

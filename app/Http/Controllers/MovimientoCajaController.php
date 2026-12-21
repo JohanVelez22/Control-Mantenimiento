@@ -450,7 +450,7 @@ class MovimientoCajaController extends Controller
     {
         $movimiento->load(['concepto', 'user', 'parent.concepto', 'parent.user', 'parent.childPayments.user', 'childPayments.user']);
 
-        $empresa = Configuracion::first();
+        $empresa = Configuracion::getGlobal();
         $formato = request('formato', $empresa->formato_factura ?? 'estandar');
         // X-23 / ARQ-03: pagos del documento calculados aquí, no en la plantilla.
         $todosPagos = $movimiento->consultaPagosRelacionados()->orderBy('created_at', 'asc')->get();

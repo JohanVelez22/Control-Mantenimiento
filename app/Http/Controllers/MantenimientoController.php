@@ -398,7 +398,7 @@ class MantenimientoController extends Controller
 
         $mantenimiento->load(['equipo.cliente', 'tecnico', 'user', 'abonos', 'stocks']);
 
-        $empresa = Configuracion::first();
+        $empresa = Configuracion::getGlobal();
         $formato = request('formato', $empresa->formato_factura ?? 'estandar');
 
         if ($formato === 'pos') {

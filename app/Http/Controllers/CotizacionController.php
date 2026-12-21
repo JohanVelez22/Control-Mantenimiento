@@ -298,7 +298,7 @@ class CotizacionController extends Controller
     public function pdf(Cotizacion $cotizacion)
     {
         $cotizacion->load('cliente', 'proveedor', 'items.stock', 'user');
-        $empresa = Configuracion::first() ?? new Configuracion;
+        $empresa = Configuracion::getGlobal();
         $pdf = Pdf::loadView('cotizaciones.pdf', compact('cotizacion', 'empresa'));
         // X-17: el layout de impresión es A4; pedir carta no tenía efecto y confundía.
         $pdf->setPaper('a4', 'portrait');
