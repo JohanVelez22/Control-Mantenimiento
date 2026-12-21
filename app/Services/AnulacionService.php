@@ -37,6 +37,14 @@ class AnulacionService
 
     public const MOTIVO_MIN = 5;
 
+    /** Último administrador cuya contraseña autorizó una operación delegada de un técnico. */
+    private ?User $ultimoAdminAutorizador = null;
+
+    public function ultimoAdminAutorizador(): ?User
+    {
+        return $this->ultimoAdminAutorizador;
+    }
+
     /**
      * M-09: anular un documento con dinero exige un motivo. Devuelve el mensaje de error
      * o null si el motivo es válido.
@@ -54,7 +62,16 @@ class AnulacionService
     public function registrarMotivo(Model $modelo, Request $request, string $que = 'Anulación'): void
     {
         $motivo = mb_substr(trim((string) $request->input('motivo', '')), 0, 500);
-        Evento::registrar('motivo_anulacion', $modelo, null, ['motivo' => $motivo], "{$que}. Motivo: {$motivo}");
+        $datos = ['motivo' => $motivo];
+        $descripcion = "{$que}. Motivo: {$motivo}";
+
+        $autorizador = $this->ultimoAdminAutorizador ?? $request->attributes->get('admin_autorizador');
+        if ($autorizador instanceof User && Auth::id() !== $autorizador->id) {
+            $datos['autorizado_por'] = "{$autorizador->name} ({$autorizador->email})";
+            $descripcion .= " [Autorizado por admin: {$autorizador->name}]";
+        }
+
+        Evento::registrar('motivo_anulacion', $modelo, null, $datos, $descripcion);
     }
 
     /**
@@ -76,10 +93,15 @@ class AnulacionService
             return false;
         }
 
-        $admins = User::where('role', 'admin')->where('active', true)->select('password')->cursor();
+        $this->ultimoAdminAutorizador = null;
+        $admins = User::where('role', 'admin')->where('active', true)->select(['id', 'name', 'email', 'password'])->cursor();
         foreach ($admins as $admin) {
             if (Hash::check($password, $admin->password)) {
                 RateLimiter::clear($clave);
+                $this->ultimoAdminAutorizador = $admin;
+                if (request()) {
+                    request()->attributes->set('admin_autorizador', $admin);
+                }
 
                 return true;
             }

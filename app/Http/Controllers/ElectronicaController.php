@@ -169,7 +169,7 @@ class ElectronicaController extends Controller
             'descripcion_problema' => 'required|string|max:1000',
             'tipo' => 'required|in:preventivo,correctivo',
             'reparacion' => 'required|in:software,hardware',
-            'costo' => ['required', 'numeric', 'decimal:0,2', 'max:99999999.99', 'min:'.$electronica->costoMinimoPermitido()],
+            'costo' => ['required', 'numeric', 'decimal:0,2', 'max:9999999999.99', 'min:'.$electronica->costoMinimoPermitido()],
             'estado' => 'required|in:pendiente,terminado',
         ] + OrdenEstadoService::reglasComunes($electronica) + OrdenEstadoService::reglas();
 
@@ -194,6 +194,11 @@ class ElectronicaController extends Controller
 
             // Releer con bloqueo: las reglas de cierre dependen del estado y de lo abonado.
             $electronica = Electronica::whereKey($electronica->id)->lockForUpdate()->firstOrFail();
+            if ($electronica->anulado) {
+                DB::rollBack();
+
+                return redirect()->route('electronicas.show', $electronica)->with('error', 'Por seguridad, no se puede editar una orden de electrónica que se encuentra anulada.');
+            }
             [$validated, $eventos] = $estados->preparar($validated, $electronica);
 
             $electronica->update($validated);

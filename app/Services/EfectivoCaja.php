@@ -6,6 +6,7 @@ use App\Models\CierreCaja;
 use App\Models\Factura;
 use App\Models\MovimientoCaja;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Efectivo físico que hay en la caja según el sistema.
@@ -100,6 +101,30 @@ class EfectivoCaja
         return 'No se puede '.$accion.': el efectivo registrado en caja quedaría en $ '.number_format($despues, 0, ',', '.')
             .'. Ese dinero ya salió de la caja. Si de verdad se devuelve, registre primero el ingreso de donde sale'
             .' (por ejemplo, «Apertura de caja») o anule antes la salida en efectivo que lo usó.';
+    }
+
+    /**
+     * Serializa operaciones que reducen efectivo físico en MySQL mediante GET_LOCK
+     * para cerrar ventanas TOCTOU bajo REPEATABLE READ entre cajeros concurrentes.
+     * En SQLite (testing) ejecuta el callback directamente.
+     */
+    public static function serializar(\Closure $callback): mixed
+    {
+        if (DB::connection()->getDriverName() !== 'mysql') {
+            return $callback();
+        }
+
+        $lockName = 'wolfcore_caja_efectivo_'.DB::connection()->getDatabaseName();
+        $adquirido = DB::selectOne('SELECT GET_LOCK(?, 5) AS adquirido', [$lockName]);
+        if ((int) ($adquirido->adquirido ?? 0) !== 1) {
+            throw new \RuntimeException('La caja está procesando otra operación en efectivo. Intente nuevamente en un segundo.');
+        }
+
+        try {
+            return $callback();
+        } finally {
+            DB::selectOne('SELECT RELEASE_LOCK(?)', [$lockName]);
+        }
     }
 
     /** Lo que un movimiento existente resta hoy del efectivo (0 si no es una salida en efectivo activa). */

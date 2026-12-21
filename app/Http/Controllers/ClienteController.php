@@ -103,6 +103,12 @@ class ClienteController extends Controller
             'municipio' => 'nullable|string|max:80',
         ]);
 
+        if (auth()->user()->isTecnico() && $validated['tipo_cliente'] !== $cliente->tipo_cliente) {
+            if ($error = app(AnulacionService::class)->autorizarOperacionSensible($request)) {
+                return back()->withErrors(['admin_password' => $error])->withInput();
+            }
+        }
+
         $cliente->update($validated);
 
         return redirect()->route('clientes.index')->with('success', 'Cliente actualizado correctamente.');

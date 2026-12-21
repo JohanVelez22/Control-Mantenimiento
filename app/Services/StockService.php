@@ -124,6 +124,10 @@ class StockService
         return DB::transaction(function () use ($id, $cantidad, $motivo, $observacion, $userId) {
             $model = Stock::lockForUpdate()->findOrFail($id);
 
+            if (! $model->active) {
+                throw new \DomainException('No se puede dar de baja un producto inactivo o anulado.');
+            }
+
             if ($model->cantidad < $cantidad) {
                 throw new \DomainException(
                     "No es posible dar de baja {$cantidad} unidades. Stock disponible actual: {$model->cantidad}."

@@ -229,17 +229,28 @@ class CierreCajaController extends Controller
             // esté guardando y lee su versión confirmada (D-08).
             $movQuery->sharedLock();
         }
-        $movs = $movQuery->where('estado', 'activo')->where('anulado', false)->get();
+        $totales = $movQuery->where('estado', 'activo')
+            ->where('anulado', false)
+            ->selectRaw("
+                COUNT(*) AS num_movimientos,
+                COALESCE(SUM(CASE WHEN tipo_movimiento = 'ingreso' THEN monto ELSE 0 END), 0) AS ingresos,
+                COALESCE(SUM(CASE WHEN tipo_movimiento = 'egreso' THEN monto ELSE 0 END), 0) AS egresos,
+                COALESCE(SUM(CASE WHEN tipo_movimiento = 'ingreso' AND tipo_pago = 'efectivo' THEN monto ELSE 0 END), 0) AS efectivo_ingresos,
+                COALESCE(SUM(CASE WHEN tipo_movimiento = 'egreso' AND tipo_pago = 'efectivo' THEN monto ELSE 0 END), 0) AS efectivo_egresos,
+                COALESCE(SUM(CASE WHEN tipo_movimiento = 'ingreso' AND tipo_pago = 'consignacion' THEN monto ELSE 0 END), 0) AS consignacion_ingresos,
+                COALESCE(SUM(CASE WHEN tipo_movimiento = 'egreso' AND tipo_pago = 'consignacion' THEN monto ELSE 0 END), 0) AS consignacion_egresos
+            ")
+            ->first();
 
-        $ingresos = (float) $movs->where('tipo_movimiento', 'ingreso')->sum('monto');
-        $egresos = (float) $movs->where('tipo_movimiento', 'egreso')->sum('monto');
+        $ingresos = (float) ($totales->ingresos ?? 0);
+        $egresos = (float) ($totales->egresos ?? 0);
 
-        $efectivoIngresos = (float) $movs->where('tipo_movimiento', 'ingreso')->where('tipo_pago', 'efectivo')->sum('monto');
-        $efectivoEgresos = (float) $movs->where('tipo_movimiento', 'egreso')->where('tipo_pago', 'efectivo')->sum('monto');
+        $efectivoIngresos = (float) ($totales->efectivo_ingresos ?? 0);
+        $efectivoEgresos = (float) ($totales->efectivo_egresos ?? 0);
         $efectivoNeto = $efectivoIngresos - $efectivoEgresos;
 
-        $consignacionIngresos = (float) $movs->where('tipo_movimiento', 'ingreso')->where('tipo_pago', 'consignacion')->sum('monto');
-        $consignacionEgresos = (float) $movs->where('tipo_movimiento', 'egreso')->where('tipo_pago', 'consignacion')->sum('monto');
+        $consignacionIngresos = (float) ($totales->consignacion_ingresos ?? 0);
+        $consignacionEgresos = (float) ($totales->consignacion_egresos ?? 0);
         $consignacionNeto = $consignacionIngresos - $consignacionEgresos;
 
         // Saldo anterior acumulado en efectivo previo a esta fecha
@@ -256,7 +267,7 @@ class CierreCajaController extends Controller
             'efectivo' => $efectivoNeto,
             'consignacion' => $consignacionNeto,
             'saldo_final' => $ingresos - $egresos,
-            'num_movimientos' => $movs->count(),
+            'num_movimientos' => (int) ($totales->num_movimientos ?? 0),
         ];
     }
 }

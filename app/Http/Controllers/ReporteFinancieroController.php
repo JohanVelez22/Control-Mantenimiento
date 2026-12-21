@@ -402,35 +402,53 @@ class ReporteFinancieroController extends Controller
         $totalPorCobrar = $saldoPendienteVenta + $saldoPendienteCajaIngreso + $saldoPendienteMant + $saldoPendienteElec;
         $totalPorPagar = $saldoPendienteCompra + $saldoPendienteCajaEgreso;
 
+        // Consolidar agregados en 4 consultas (antes ~20 consultas separadas)
+        $mantAgg = (clone $mantenimientosQuery)->selectRaw('COUNT(*) AS total, COALESCE(SUM(costo), 0) AS facturado')->first();
+        $elecAgg = (clone $electronicasQuery)->selectRaw('COUNT(*) AS total, COALESCE(SUM(costo), 0) AS facturado')->first();
+        $factAgg = (clone $facturasBase)->selectRaw("
+            SUM(CASE WHEN tipo_movimiento = 'compra' THEN 1 ELSE 0 END) AS total_compras,
+            SUM(CASE WHEN tipo_movimiento = 'venta' THEN 1 ELSE 0 END) AS total_ventas,
+            COALESCE(SUM(CASE WHEN tipo_movimiento = 'venta' THEN total_documento ELSE 0 END), 0) AS ventas_inventario,
+            COALESCE(SUM(CASE WHEN tipo_movimiento = 'compra' THEN total_documento ELSE 0 END), 0) AS compras_inventario
+        ")->first();
+        $cajaAgg = (clone $cajaBase)->selectRaw("
+            SUM(CASE WHEN tipo_movimiento = 'ingreso' THEN 1 ELSE 0 END) AS total_ingresos,
+            SUM(CASE WHEN tipo_movimiento = 'egreso' THEN 1 ELSE 0 END) AS total_egresos,
+            COALESCE(SUM(CASE WHEN tipo_movimiento = 'ingreso' THEN monto ELSE 0 END), 0) AS ingresos_caja,
+            COALESCE(SUM(CASE WHEN tipo_movimiento = 'egreso' THEN monto ELSE 0 END), 0) AS egresos_caja,
+            COALESCE(SUM(CASE WHEN tipo_movimiento = 'ingreso' AND tipo_pago = 'efectivo' THEN monto ELSE 0 END), 0) AS ingresos_efectivo,
+            COALESCE(SUM(CASE WHEN tipo_movimiento = 'egreso' AND tipo_pago = 'efectivo' THEN monto ELSE 0 END), 0) AS egresos_efectivo,
+            COALESCE(SUM(CASE WHEN tipo_movimiento = 'ingreso' AND tipo_pago = 'consignacion' THEN monto ELSE 0 END), 0) AS ingresos_consignacion,
+            COALESCE(SUM(CASE WHEN tipo_movimiento = 'egreso' AND tipo_pago = 'consignacion' THEN monto ELSE 0 END), 0) AS egresos_consignacion
+        ")->first();
+
+        $mantAnul = Mantenimiento::whereBetween('fecha_entrada', [$desde, $hasta])->where('anulado', true)->selectRaw('COUNT(*) AS c, COALESCE(SUM(costo), 0) AS s')->first();
+        $elecAnul = Electronica::whereBetween('fecha_entrada', [$desde, $hasta])->where('anulado', true)->selectRaw('COUNT(*) AS c, COALESCE(SUM(costo), 0) AS s')->first();
+        $cajaAnul = MovimientoCaja::whereBetween('fecha', [$desde, $hasta])->where('anulado', true)->whereNull('factura_id')->whereNull('abono_id')->selectRaw('COUNT(*) AS c, COALESCE(SUM(monto), 0) AS s')->first();
+        $factAnul = Factura::whereBetween('fecha', [$desde, $hasta])->where('estado', 'anulada')->selectRaw('COUNT(*) AS c, COALESCE(SUM(total_documento), 0) AS s')->first();
+
         $acumulado = [
             // Conteos
-            'total_mantenimientos' => (clone $mantenimientosQuery)->count(),
-            'total_electronicas' => (clone $electronicasQuery)->count(),
-            'total_compras' => (clone $facturasBase)->where('tipo_movimiento', 'compra')->count(),
-            'total_ventas' => (clone $facturasBase)->where('tipo_movimiento', 'venta')->count(),
-            'total_ingresos' => (clone $cajaBase)->where('tipo_movimiento', 'ingreso')->count(),
-            'total_egresos' => (clone $cajaBase)->where('tipo_movimiento', 'egreso')->count(),
-            'total_anulados' => Mantenimiento::whereBetween('fecha_entrada', [$desde, $hasta])->where('anulado', true)->count()
-                                     + Electronica::whereBetween('fecha_entrada', [$desde, $hasta])->where('anulado', true)->count()
-                                     + MovimientoCaja::whereBetween('fecha', [$desde, $hasta])->where('anulado', true)->whereNull('factura_id')->whereNull('abono_id')->count()
-                                     + Factura::whereBetween('fecha', [$desde, $hasta])->where('estado', 'anulada')->count(),
-
-            'total_costo_anulados' => Mantenimiento::whereBetween('fecha_entrada', [$desde, $hasta])->where('anulado', true)->sum('costo')
-                                     + Electronica::whereBetween('fecha_entrada', [$desde, $hasta])->where('anulado', true)->sum('costo')
-                                     + MovimientoCaja::whereBetween('fecha', [$desde, $hasta])->where('anulado', true)->whereNull('factura_id')->whereNull('abono_id')->sum('monto')
-                                     + Factura::whereBetween('fecha', [$desde, $hasta])->where('estado', 'anulada')->sum('total_documento'),
+            'total_mantenimientos' => (int) ($mantAgg->total ?? 0),
+            'total_electronicas' => (int) ($elecAgg->total ?? 0),
+            'total_compras' => (int) ($factAgg->total_compras ?? 0),
+            'total_ventas' => (int) ($factAgg->total_ventas ?? 0),
+            'total_ingresos' => (int) ($cajaAgg->total_ingresos ?? 0),
+            'total_egresos' => (int) ($cajaAgg->total_egresos ?? 0),
+            'total_anulados' => (int) ($mantAnul->c ?? 0) + (int) ($elecAnul->c ?? 0) + (int) ($cajaAnul->c ?? 0) + (int) ($factAnul->c ?? 0),
+            'total_costo_anulados' => (float) ($mantAnul->s ?? 0) + (float) ($elecAnul->s ?? 0) + (float) ($cajaAnul->s ?? 0) + (float) ($factAnul->s ?? 0),
 
             // Montos
-            'facturado_mant' => (clone $mantenimientosQuery)->sum('costo'),
-            'facturado_elec' => (clone $electronicasQuery)->sum('costo'),
-            'ingresos_caja' => (clone $cajaBase)->where('tipo_movimiento', 'ingreso')->sum('monto'),
-            'egresos_caja' => (clone $cajaBase)->where('tipo_movimiento', 'egreso')->sum('monto'),
-            'ingresos_efectivo' => (clone $cajaBase)->where('tipo_movimiento', 'ingreso')->where('tipo_pago', 'efectivo')->sum('monto'),
-            'egresos_efectivo' => (clone $cajaBase)->where('tipo_movimiento', 'egreso')->where('tipo_pago', 'efectivo')->sum('monto'),
-            'ingresos_consignacion' => (clone $cajaBase)->where('tipo_movimiento', 'ingreso')->where('tipo_pago', 'consignacion')->sum('monto'),
-            'egresos_consignacion' => (clone $cajaBase)->where('tipo_movimiento', 'egreso')->where('tipo_pago', 'consignacion')->sum('monto'),
-            'ventas_inventario' => (clone $facturasBase)->where('tipo_movimiento', 'venta')->sum('total_documento'),
-            'compras_inventario' => (clone $facturasBase)->where('tipo_movimiento', 'compra')->sum('total_documento'),
+            'facturado_mant' => (float) ($mantAgg->facturado ?? 0),
+            'facturado_elec' => (float) ($elecAgg->facturado ?? 0),
+            'ingresos_caja' => (float) ($cajaAgg->ingresos_caja ?? 0),
+            'egresos_caja' => (float) ($cajaAgg->egresos_caja ?? 0),
+            'ingresos_efectivo' => (float) ($cajaAgg->ingresos_efectivo ?? 0),
+            'egresos_efectivo' => (float) ($cajaAgg->egresos_efectivo ?? 0),
+            'ingresos_consignacion' => (float) ($cajaAgg->ingresos_consignacion ?? 0),
+            'egresos_consignacion' => (float) ($cajaAgg->egresos_consignacion ?? 0),
+            'ventas_inventario' => (float) ($factAgg->ventas_inventario ?? 0),
+            'compras_inventario' => (float) ($factAgg->compras_inventario ?? 0),
 
             // Pendientes
             'saldo_pendiente_venta' => $saldoPendienteVenta,
@@ -467,7 +485,7 @@ class ReporteFinancieroController extends Controller
         }
 
         // — Mantenimientos en el rango
-        $mantenimientosList = Mantenimiento::with(['equipo.cliente', 'tecnico'])
+        $mantenimientosList = Mantenimiento::with(['equipo.cliente', 'equipo.proveedor', 'tecnico'])
             ->whereBetween('fecha_entrada', [$desde, $hasta])
             ->orderBy('id', 'desc')
             ->get()
@@ -489,7 +507,7 @@ class ReporteFinancieroController extends Controller
             });
 
         // — Electrónicas en el rango
-        $electronicasList = Electronica::with(['tecnico', 'equipo.cliente'])
+        $electronicasList = Electronica::with(['tecnico', 'equipo.cliente', 'equipo.proveedor'])
             ->whereBetween('fecha_entrada', [$desde, $hasta])
             ->orderBy('id', 'desc')
             ->get()
@@ -570,6 +588,10 @@ class ReporteFinancieroController extends Controller
         }
 
         if ($request->get('export') === 'pdf') {
+            if ($limite = $this->limiteExportacion($movimientos->count(), 'pdf')) {
+                return $limite;
+            }
+
             return Pdf::loadView('reportes_financieros.pdf_acumulado', [
                 'movimientos' => $movimientos,
                 'acumulado' => $acumulado,

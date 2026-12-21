@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class CotizacionItem extends Model
 {
-    use HasFactory;
+    use Auditable, HasFactory;
 
     protected $fillable = [
         'cotizacion_id',
@@ -22,9 +23,7 @@ class CotizacionItem extends Model
     protected static function booted()
     {
         static::saving(function ($item) {
-            if (empty($item->subtotal) || (float) $item->subtotal <= 0) {
-                $item->subtotal = (int) ($item->cantidad ?? 1) * (float) ($item->precio_unitario ?? 0);
-            }
+            $item->subtotal = round((int) ($item->cantidad ?? 1) * (float) ($item->precio_unitario ?? 0), 2);
         });
     }
 

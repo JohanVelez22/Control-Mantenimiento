@@ -328,7 +328,7 @@ class MantenimientoController extends Controller
             'tipo' => 'required|in:preventivo,correctivo',
             'reparacion' => 'required|in:software,hardware',
             'descripcion' => 'required|string|max:1000',
-            'costo' => ['required', 'numeric', 'decimal:0,2', 'max:99999999.99', 'min:'.$mantenimiento->costoMinimoPermitido()],
+            'costo' => ['required', 'numeric', 'decimal:0,2', 'max:9999999999.99', 'min:'.$mantenimiento->costoMinimoPermitido()],
             'estado' => 'required|in:pendiente,terminado',
         ] + OrdenEstadoService::reglasComunes($mantenimiento) + OrdenEstadoService::reglas();
 
@@ -353,6 +353,11 @@ class MantenimientoController extends Controller
 
             // Releer con bloqueo: las reglas de cierre dependen del estado y de lo abonado.
             $mantenimiento = Mantenimiento::whereKey($mantenimiento->id)->lockForUpdate()->firstOrFail();
+            if ($mantenimiento->anulado) {
+                DB::rollBack();
+
+                return redirect()->route('mantenimientos.show', $mantenimiento)->with('error', 'Por seguridad, no se puede editar una orden de mantenimiento que se encuentra anulada.');
+            }
             [$validated, $eventos] = $estados->preparar($validated, $mantenimiento);
 
             $mantenimiento->update($validated);

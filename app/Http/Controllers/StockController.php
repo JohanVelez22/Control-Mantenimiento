@@ -189,9 +189,15 @@ class StockController extends Controller
             unset($validated['stock_minimo']);
         }
 
-        // Regla del taller: las existencias cambian con compras, ventas o bajas. Un técnico
-        // solo puede ajustarlas a mano con la contraseña de un administrador (evita ocultar faltantes).
-        if (auth()->user()->isTecnico() && (int) $validated['cantidad'] !== (int) $stock->cantidad) {
+        // Regla del taller: un técnico solo puede ajustar existencias o precios/margen
+        // con la contraseña de un administrador (evita ocultar faltantes o alterar tarifas).
+        $cambioCantidad = (int) $validated['cantidad'] !== (int) $stock->cantidad;
+        $cambioPrecio = round((float) $validated['precio_compra'], 2) !== round((float) $stock->precio_compra, 2)
+            || (isset($validated['precio_venta']) && $validated['precio_venta'] !== '' && round((float) $validated['precio_venta'], 2) !== round((float) $stock->precio_venta, 2))
+            || (isset($validated['precio_tecnico']) && $validated['precio_tecnico'] !== '' && round((float) $validated['precio_tecnico'], 2) !== round((float) ($stock->precio_tecnico ?? 0), 2))
+            || (isset($validated['utilidad']) && $validated['utilidad'] !== '' && round((float) $validated['utilidad'], 2) !== round((float) ($stock->utilidad ?? 0), 2));
+
+        if (auth()->user()->isTecnico() && ($cambioCantidad || $cambioPrecio)) {
             if ($error = app(AnulacionService::class)->autorizarOperacionSensible($request)) {
                 return back()->withErrors(['admin_password' => $error])->withInput();
             }
@@ -226,6 +232,10 @@ class StockController extends Controller
             DB::transaction(function () use ($stock, $validated, $request) {
                 /** @var Stock $lockedStock */
                 $lockedStock = Stock::where('id', $stock->id)->lockForUpdate()->firstOrFail();
+
+                if (! $lockedStock->active) {
+                    throw new \DomainException('Por seguridad, no se puede editar un producto que se encuentra anulado (inactivo).');
+                }
 
                 $nuevaCantidad = (int) $validated['cantidad'];
                 $cantidadActual = (int) $lockedStock->cantidad;
