@@ -34,15 +34,15 @@
  <div class="glass-card p-6">
  <div class="flex flex-wrap justify-between items-center gap-4 mb-8">
  <div>
- <h2 class="text-2xl font-black text-slate-800 dark:text-white tracking-tight flex items-center gap-2">
+ <h1 class="text-2xl font-black text-slate-800 dark:text-white tracking-tight flex items-center gap-2">
  <span class="text-3xl">💰</span> Movimientos de Caja
- </h2>
+ </h1>
  <p class="text-sm font-medium text-gray-500 dark:text-gray-400 mt-1">Gestión de ingresos, egresos y flujo de efectivo</p>
  </div>
    <div class="flex flex-wrap items-center gap-3 w-full sm:w-auto">
    <div class="relative w-full sm:w-auto">
     <span class="absolute z-10 left-3 top-1/2 transform -translate-y-1/2 text-sm select-none pointer-events-none">🔍</span>
-    <input type="text" id="search-caja" placeholder="Buscar en caja (Enter: buscar en todo)" class="glass-input pl-9 w-full sm:w-64 font-semibold" onkeydown="if(event.key === 'Enter'){ event.preventDefault(); }">
+    <input type="text" id="search-caja" aria-label="Buscar en movimientos de caja" placeholder="Buscar en caja (Enter: buscar en todo)" class="glass-input pl-9 w-full sm:w-64 font-semibold" onkeydown="if(event.key === 'Enter'){ event.preventDefault(); }">
    </div>
   @if(!auth()->user()->isInvitado())
   <div class="flex flex-col sm:flex-row gap-2.5 sm:gap-3 w-full sm:w-auto">

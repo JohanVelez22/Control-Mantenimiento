@@ -31,8 +31,8 @@
 
     {{-- ── Género ──────────────────────────────────────────────────── --}}
     <div>
-        <label class="field-label">Género <span class="text-red-500 font-bold">*</span></label>
-        <select name="genero" required class="glass-input">
+        <label for="cli_genero" class="field-label">Género <span class="text-red-500 font-bold">*</span></label>
+        <select id="cli_genero" name="genero" required class="glass-input">
             <option value="masculino"  {{ $selGenero === 'masculino'  ? 'selected' : '' }}>♂ Masculino</option>
             <option value="femenino"   {{ $selGenero === 'femenino'   ? 'selected' : '' }}>♀ Femenino</option>    
         </select>
@@ -41,8 +41,8 @@
 
     {{-- ── Nombre y Apellidos ──────────────────────────────────────── --}}
     <div>
-        <label class="field-label">Nombres <span class="text-red-500 font-bold">*</span></label>
-        <input type="text" name="nombres"
+        <label for="cli_nombres" class="field-label">Nombres <span class="text-red-500 font-bold">*</span></label>
+        <input type="text" id="cli_nombres" name="nombres"
                value="{{ old('nombres', $c?->nombres) }}"
                required maxlength="60"
                oninput="this.value=this.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚüÜñÑ\s]/g,'')"
@@ -52,8 +52,8 @@
     </div>
 
     <div>
-        <label class="field-label">Apellidos <span class="text-red-500 font-bold">*</span></label>
-        <input type="text" name="apellidos"
+        <label for="cli_apellidos" class="field-label">Apellidos <span class="text-red-500 font-bold">*</span></label>
+        <input type="text" id="cli_apellidos" name="apellidos"
                value="{{ old('apellidos', $c?->apellidos) }}"
                required maxlength="80"
                oninput="this.value=this.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚüÜñÑ\s]/g,'')"
@@ -64,8 +64,8 @@
 
     {{-- ── Tipo de Identificación ──────────────────────────────────── --}}
     <div>
-        <label class="field-label">Tipo de Identificación <span class="text-red-500 font-bold">*</span></label>
-        <select name="tipo_identificacion" required class="glass-input">
+        <label for="cli_tipo_identificacion" class="field-label">Tipo de Identificación <span class="text-red-500 font-bold">*</span></label>
+        <select id="cli_tipo_identificacion" name="tipo_identificacion" required class="glass-input">
             @foreach($tiposId as $val => $label)
                 <option value="{{ $val }}" {{ $selTipoId === $val ? 'selected' : '' }}>{{ $label }}</option>
             @endforeach
@@ -75,8 +75,8 @@
 
     {{-- ── Número de Identificación ────────────────────────────────── --}}
     <div>
-        <label class="field-label">Número de Identificación <span class="text-red-500 font-bold">*</span></label>
-        <input type="text" name="identificacion"
+        <label for="cli_identificacion" class="field-label">Número de Identificación <span class="text-red-500 font-bold">*</span></label>
+        <input type="text" id="cli_identificacion" name="identificacion"
                value="{{ old('identificacion', $c?->identificacion) }}"
                required maxlength="30"
                oninput="this.value=this.value.replace(/[^0-9\-]/g,'')"
@@ -87,8 +87,8 @@
 
     {{-- ── Teléfono Móvil ──────────────────────────────────────────── --}}
     <div>
-        <label class="field-label">Teléfono Móvil <span class="text-red-500 font-bold">*</span></label>
-        <input type="tel" name="movil"
+        <label for="cli_movil" class="field-label">Teléfono Móvil <span class="text-red-500 font-bold">*</span></label>
+        <input type="tel" id="cli_movil" name="movil"
                value="{{ old('movil', $c?->movil) }}"
                required maxlength="30"
                oninput="this.value=this.value.replace(/[^0-9]/g,'')"
@@ -99,8 +99,8 @@
 
     {{-- ── Email ───────────────────────────────────────────────────── --}}
     <div>
-        <label class="field-label">Correo Electrónico</label>
-        <input type="email" name="email"
+        <label for="cli_email" class="field-label">Correo Electrónico</label>
+        <input type="email" id="cli_email" name="email"
                value="{{ old('email', $c?->email) }}"
                maxlength="100"
                placeholder="correo@ejemplo.com"
@@ -110,7 +110,7 @@
 
     {{-- ── Departamento ────────────────────────────────────────────── --}}
     <div>
-        <label class="field-label">Departamento</label>
+        <label for="select_departamento" class="field-label">Departamento</label>
         <select name="departamento" id="select_departamento" class="glass-input" data-placeholder="Seleccionar departamento..."
                 onchange="cargarMunicipios(this.value)">
             <option value=""></option>

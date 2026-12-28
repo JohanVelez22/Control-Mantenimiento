@@ -44,11 +44,11 @@
         </p>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
-                <label class="field-label !flex items-center gap-1.5 font-bold">Empresa <span class="text-xs font-normal text-gray-400 dark:text-slate-400 normal-case">(Opcional)</span></label>
+                <label for="caja_empresa" class="field-label !flex items-center gap-1.5 font-bold">Empresa <span class="text-xs font-normal text-gray-400 dark:text-slate-400 normal-case">(Opcional)</span></label>
                 <input type="text" name="empresa" id="caja_empresa" value="{{ $valEmpresa }}" placeholder="Nombre de la empresa..." class="glass-input mt-1">
             </div>
             <div>
-                <label class="field-label !flex items-center gap-1.5 font-bold">Persona <span class="text-xs font-normal text-gray-400 dark:text-slate-400 normal-case">(Opcional)</span></label>
+                <label for="caja_persona" class="field-label !flex items-center gap-1.5 font-bold">Persona <span class="text-xs font-normal text-gray-400 dark:text-slate-400 normal-case">(Opcional)</span></label>
                 <input type="text" name="persona" id="caja_persona" value="{{ $valPersona }}" placeholder="Nombre de quien paga/recibe..." class="glass-input mt-1">
                 @error('persona') <p class="text-red-500 text-xs mt-1 font-bold">{{ $message }}</p> @enderror
             </div>
@@ -57,10 +57,10 @@
 
     {{-- Fecha --}}
     <div>
-        <label class="field-label flex items-center gap-1.5 font-bold">
+        <label for="caja_fecha" class="field-label flex items-center gap-1.5 font-bold">
            Fecha <span class="text-red-500 font-bold">*</span>
         </label>
-        <input type="date" name="fecha" required value="{{ old('fecha', isset($movimiento) ? $movimiento->fecha->format('Y-m-d') : date('Y-m-d')) }}" class="glass-input">
+        <input type="date" id="caja_fecha" name="fecha" required value="{{ old('fecha', isset($movimiento) ? $movimiento->fecha->format('Y-m-d') : date('Y-m-d')) }}" class="glass-input">
         @error('fecha') <p class="text-red-500 text-xs mt-1 font-bold">{{ $message }}</p> @enderror
     </div>
 

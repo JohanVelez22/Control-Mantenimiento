@@ -5,15 +5,15 @@
 
   <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
   <div>
-  <h2 class="text-2xl font-black text-slate-800 dark:text-white tracking-tight flex items-center gap-2">
+  <h1 class="text-2xl font-black text-slate-800 dark:text-white tracking-tight flex items-center gap-2">
   <span class="text-3xl">⚡</span> Registros de Electrónica
-  </h2>
+  </h1>
   <p class="text-sm font-medium text-gray-500 dark:text-gray-400 mt-1">Gestiona las reparaciones de electrónica de consumo</p>
   </div>
   <div class="flex flex-wrap items-center gap-3">
    <div class="relative">
    <span class="absolute z-10 left-3 top-1/2 transform -translate-y-1/2 text-sm select-none pointer-events-none">🔍</span>
-   <input type="text" id="search-electronicas" placeholder="Buscar cliente, dispositivo (Enter: buscar en todo)" class="glass-input pl-9 w-48 sm:w-64">
+   <input type="text" id="search-electronicas" aria-label="Buscar registros de electrónica" placeholder="Buscar cliente, dispositivo (Enter: buscar en todo)" class="glass-input pl-9 w-48 sm:w-64">
    </div>
   @if(!auth()->user()->isInvitado())
   <a href="{{ route('electronicas.create') }}" class="btn-primary text-sm">

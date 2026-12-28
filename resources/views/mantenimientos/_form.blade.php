@@ -6,16 +6,16 @@
 
     {{-- N° Orden (Consecutivo automático / ID readonly) --}}
     <div class="md:col-span-2">
-        <label class="field-label flex items-center gap-2">N° Orden</label>
-        <input type="text" name="id_orden" value="{{ old('id_orden', $mantenimiento->id_orden ?? ($nextOrden ?? '')) }}" readonly
+        <label for="mant_id_orden" class="field-label flex items-center gap-2">N° Orden</label>
+        <input type="text" id="mant_id_orden" name="id_orden" value="{{ old('id_orden', $mantenimiento->id_orden ?? ($nextOrden ?? '')) }}" readonly
             class="glass-input mt-1 bg-gray-200/50 dark:bg-gray-800/50 cursor-not-allowed text-gray-500 dark:text-gray-400 font-bold font-mono"
             title="El consecutivo se genera automáticamente">
     </div>
 
     {{-- Equipo --}}
     <div class="md:col-span-2 min-w-0">
-        <label class="field-label flex items-center gap-1.5 font-bold">Seleccionar Equipo <span class="text-red-500 font-bold">*</span></label>
-        <select name="equipo_id" required class="glass-input text-sm font-bold mt-1" data-placeholder="Buscar equipo o cliente...">
+        <label for="mant_equipo_id" class="field-label flex items-center gap-1.5 font-bold">Seleccionar Equipo <span class="text-red-500 font-bold">*</span></label>
+        <select id="mant_equipo_id" name="equipo_id" required class="glass-input text-sm font-bold mt-1" data-placeholder="Buscar equipo o cliente...">
             <option value="">Buscar equipo o cliente...</option>
             @foreach($equipos as $equipo)
                 <option value="{{ $equipo->id }}" {{ (old('equipo_id', $mantenimiento->equipo_id ?? '') == $equipo->id) ? 'selected' : '' }}>
@@ -27,8 +27,8 @@
 
     {{-- Técnico --}}
     <div class="min-w-0">
-        <label class="field-label flex items-center gap-2">Técnico Asignado <span class="text-red-500 font-bold">*</span></label>
-        <select name="tecnico_id" required class="glass-input mt-1" data-placeholder="Seleccione un técnico...">
+        <label for="mant_tecnico_id" class="field-label flex items-center gap-2">Técnico Asignado <span class="text-red-500 font-bold">*</span></label>
+        <select id="mant_tecnico_id" name="tecnico_id" required class="glass-input mt-1" data-placeholder="Seleccione un técnico...">
             <option value="">Seleccione un técnico...</option>
             @foreach($tecnicos as $tecnico)
                 <option value="{{ $tecnico->id }}" {{ (old('tecnico_id', $mantenimiento->tecnico_id ?? '') == $tecnico->id) ? 'selected' : '' }}>
@@ -40,8 +40,8 @@
 
     {{-- Estado --}}
     <div>
-        <label class="field-label flex items-center gap-2">Estado <span class="text-red-500 font-bold">*</span></label>
-        <select name="estado" required class="glass-input mt-1 font-bold {{ old('estado', $mantenimiento->estado ?? 'pendiente') === 'terminado' ? 'text-emerald-600 dark:text-emerald-400' : 'text-yellow-600 dark:text-yellow-400' }}">
+        <label for="mant_estado" class="field-label flex items-center gap-2">Estado <span class="text-red-500 font-bold">*</span></label>
+        <select id="mant_estado" name="estado" required class="glass-input mt-1 font-bold {{ old('estado', $mantenimiento->estado ?? 'pendiente') === 'terminado' ? 'text-emerald-600 dark:text-emerald-400' : 'text-yellow-600 dark:text-yellow-400' }}">
             <option value="pendiente" {{ old('estado', $mantenimiento->estado ?? 'pendiente') == 'pendiente' ? 'selected' : '' }} class="text-yellow-600">⏳ Pendiente</option>
             <option value="terminado" {{ old('estado', $mantenimiento->estado ?? '') == 'terminado' ? 'selected' : '' }} class="text-emerald-600">✅ Terminado</option>
         </select>
@@ -50,15 +50,15 @@
     {{-- Fechas --}}
     <div class="grid grid-cols-2 gap-3 md:col-span-2">
         <div>
-            <label class="field-label">Fecha de Entrada <span class="text-red-500 font-bold">*</span></label>
-            <input type="date" name="fecha_entrada" value="{{ old('fecha_entrada', isset($mantenimiento->fecha_entrada) ? \Carbon\Carbon::parse($mantenimiento->fecha_entrada)->format('Y-m-d') : date('Y-m-d')) }}" required class="glass-input mt-1">
+            <label for="mant_fecha_entrada" class="field-label">Fecha de Entrada <span class="text-red-500 font-bold">*</span></label>
+            <input type="date" id="mant_fecha_entrada" name="fecha_entrada" value="{{ old('fecha_entrada', isset($mantenimiento->fecha_entrada) ? \Carbon\Carbon::parse($mantenimiento->fecha_entrada)->format('Y-m-d') : date('Y-m-d')) }}" required class="glass-input mt-1">
         </div>
         <div>
-            <label class="field-label flex justify-between">
+            <label for="mant_fecha_salida" class="field-label flex justify-between">
                 <span>Fecha de Salida</span>
                 <span class="text-[10px] font-normal text-gray-400 normal-case">(obligatoria al terminar)</span>
             </label>
-            <input type="date" name="fecha_salida" value="{{ old('fecha_salida', isset($mantenimiento->fecha_salida) ? \Carbon\Carbon::parse($mantenimiento->fecha_salida)->format('Y-m-d') : '') }}" class="glass-input mt-1">
+            <input type="date" id="mant_fecha_salida" name="fecha_salida" value="{{ old('fecha_salida', isset($mantenimiento->fecha_salida) ? \Carbon\Carbon::parse($mantenimiento->fecha_salida)->format('Y-m-d') : '') }}" class="glass-input mt-1">
         </div>
     </div>
 
@@ -96,22 +96,22 @@
 
     {{-- Descripción --}}
     <div class="md:col-span-2">
-        <label class="field-label">Descripción del problema / trabajo <span class="text-red-500 font-bold">*</span></label>
-        <textarea name="descripcion" required rows="3" placeholder="Detalla los síntomas o las tareas a realizar..." class="glass-input mt-1 resize-y @error('descripcion') border-red-500 @enderror">{{ old('descripcion', $mantenimiento->descripcion ?? '') }}</textarea>
+        <label for="mant_descripcion" class="field-label">Descripción del problema / trabajo <span class="text-red-500 font-bold">*</span></label>
+        <textarea id="mant_descripcion" name="descripcion" required rows="3" placeholder="Detalla los síntomas o las tareas a realizar..." class="glass-input mt-1 resize-y @error('descripcion') border-red-500 @enderror">{{ old('descripcion', $mantenimiento->descripcion ?? '') }}</textarea>
         @error('descripcion') <span class="text-red-500 text-xs font-bold mt-1 block">{{ $message }}</span> @enderror
     </div>
 
     {{-- Costo --}}
     <div class="md:col-span-2 mt-2">
-        <label class="field-label text-center mb-2 block text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">Costo Estimado / Final <span class="text-red-500 font-bold">*</span></label>
+        <label for="costo_visual" class="field-label text-center mb-2 block text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">Costo Estimado / Final <span class="text-red-500 font-bold">*</span></label>
         <input type="text" name="costo_visual" id="costo_visual" value="{{ is_numeric(old('costo', $mantenimiento->costo ?? null)) ? number_format((float) old('costo', $mantenimiento->costo ?? 0), 0, ',', '.') : '' }}" placeholder="0" required class="glass-input text-3xl font-black text-center py-3 text-emerald-600 dark:text-emerald-400 shadow-sm transition-all focus:ring-4 focus:ring-emerald-500/20">
         <input type="hidden" name="costo" id="costo_real" value="{{ old('costo', $mantenimiento->costo ?? '') }}">
     </div>
 
     @if(isset($mantenimiento) && auth()->user()->isTecnico())
     <div class="md:col-span-2 mt-4">
-        <label class="field-label flex items-center gap-2"><span>🔐</span> Contraseña de Administrador <span class="text-red-500 font-bold">*</span></label>
-        <input type="password" name="admin_password" class="glass-input mt-1" placeholder="Requerida para guardar cambios" autocomplete="off">
+        <label for="mant_admin_password" class="field-label flex items-center gap-2"><span>🔐</span> Contraseña de Administrador <span class="text-red-500 font-bold">*</span></label>
+        <input type="password" id="mant_admin_password" name="admin_password" class="glass-input mt-1" placeholder="Requerida para guardar cambios" autocomplete="off">
         <p class="text-xs text-gray-400 mt-1">Como técnico, debes confirmar con la contraseña de un administrador para editar.</p>
     </div>
     @endif

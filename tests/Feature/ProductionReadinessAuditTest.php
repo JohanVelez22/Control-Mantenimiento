@@ -686,4 +686,34 @@ class ProductionReadinessAuditTest extends TestCase
         $item->update(['cantidad' => 3, 'precio_unitario' => 15000]);
         $this->assertEquals(45000.0, (float) $item->fresh()->subtotal);
     }
+
+    public function test_wcag_encabezados_h1_aria_labels_y_formularios_asociados(): void
+    {
+        foreach ([
+            route('dashboard'),
+            route('caja.index'),
+            route('mantenimientos.index'),
+            route('electronicas.index'),
+            route('stocks.index'),
+            route('clientes.index'),
+            route('cotizaciones.index'),
+            route('inventario.venta.create'),
+            route('inventario.compra.create'),
+        ] as $url) {
+            $resp = $this->actingAs($this->admin)->get($url);
+            $resp->assertOk();
+            $resp->assertSee('<h1', false);
+        }
+
+        $this->actingAs($this->admin)->get(route('mantenimientos.create'))
+            ->assertOk()
+            ->assertSee('for="mant_equipo_id"', false)
+            ->assertSee('for="mant_fecha_entrada"', false)
+            ->assertSee('for="costo_visual"', false);
+
+        $this->actingAs($this->admin)->get(route('clientes.create'))
+            ->assertOk()
+            ->assertSee('for="cli_nombres"', false)
+            ->assertSee('for="cli_identificacion"', false);
+    }
 }

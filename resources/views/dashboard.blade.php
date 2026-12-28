@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
+<h1 class="sr-only">Panel Principal — WolfCore System</h1>
 <style>
 @media print {
  .no-print, nav, aside, header, footer, form, button { display: none !important; }
@@ -132,12 +133,12 @@
    </button>
  </div>
 
- <!-- Indicadores (fuera del glass-card para evitar overflow hidden) -->
- <div class="absolute bottom-6 left-0 right-0 flex justify-center gap-3 z-10 flex-wrap px-2" id="carouselIndicators">
- <button type="button" aria-label="Ir al gráfico 1" aria-current="true" class="w-8 h-2.5 rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 shadow-md transition-all duration-500 backdrop-blur-sm"></button>
- <button type="button" aria-label="Ir al gráfico 2" class="w-2.5 h-2.5 rounded-full bg-slate-400/75 dark:bg-gray-600/60 transition-all duration-500 backdrop-blur-sm hover:bg-slate-500 dark:hover:bg-gray-500/80"></button>
- <button type="button" aria-label="Ir al gráfico 3" class="w-2.5 h-2.5 rounded-full bg-slate-400/75 dark:bg-gray-600/60 transition-all duration-500 backdrop-blur-sm hover:bg-slate-500 dark:hover:bg-gray-500/80"></button>
- <button type="button" aria-label="Ir al gráfico 4" class="w-2.5 h-2.5 rounded-full bg-slate-400/75 dark:bg-gray-600/60 transition-all duration-500 backdrop-blur-sm hover:bg-slate-500 dark:hover:bg-gray-500/80"></button>
+ <!-- Indicadores (fuera del glass-card para evitar overflow hidden; área táctil WCAG 2.5.8 >= 24px) -->
+ <div class="absolute bottom-4 left-0 right-0 flex justify-center gap-2 z-10 flex-wrap px-2" id="carouselIndicators">
+ <button type="button" aria-label="Ir al gráfico 1" aria-current="true" class="min-w-[32px] min-h-[24px] p-1.5 flex items-center justify-center rounded-full"><span class="block w-8 h-2.5 rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 shadow-md transition-all duration-500 backdrop-blur-sm"></span></button>
+ <button type="button" aria-label="Ir al gráfico 2" class="min-w-[24px] min-h-[24px] p-1.5 flex items-center justify-center rounded-full"><span class="block w-2.5 h-2.5 rounded-full bg-slate-400/75 dark:bg-gray-600/60 transition-all duration-500 backdrop-blur-sm hover:bg-slate-500 dark:hover:bg-gray-500/80"></span></button>
+ <button type="button" aria-label="Ir al gráfico 3" class="min-w-[24px] min-h-[24px] p-1.5 flex items-center justify-center rounded-full"><span class="block w-2.5 h-2.5 rounded-full bg-slate-400/75 dark:bg-gray-600/60 transition-all duration-500 backdrop-blur-sm hover:bg-slate-500 dark:hover:bg-gray-500/80"></span></button>
+ <button type="button" aria-label="Ir al gráfico 4" class="min-w-[24px] min-h-[24px] p-1.5 flex items-center justify-center rounded-full"><span class="block w-2.5 h-2.5 rounded-full bg-slate-400/75 dark:bg-gray-600/60 transition-all duration-500 backdrop-blur-sm hover:bg-slate-500 dark:hover:bg-gray-500/80"></span></button>
  </div>
 </div>
 
