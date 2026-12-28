@@ -12,8 +12,8 @@
  </button>
 </div>
 
-{{-- pb-[52px] compensa el alto de "WOLFCORE SYSTEM" + mb-4 para centrar verticalmente desde el logo hasta la base de la tarjeta --}}
-<div class="w-full max-w-md px-4 sm:px-6 pb-[52px]">
+{{-- pb-[104px] eleva el bloque para un balance visual óptimo desde el logo hasta la base --}}
+<div class="w-full max-w-md px-4 sm:px-6 pb-[104px]">
 
  {{-- Logo WOLFCORE SYSTEM --}}
  <div class="flex justify-center mb-4 login-brand-title">
@@ -71,9 +71,9 @@
  </div>
  </div>
 
- {{-- Remember Me --}}
- <div class="flex items-center gap-2 cursor-pointer select-none">
- <input type="checkbox" id="remember" name="remember" class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-0 focus:ring-offset-0 focus:outline-none dark:bg-gray-700 dark:border-gray-600 cursor-pointer" style="outline: none !important; box-shadow: none !important;" {{ $initialLockout > 0 ? 'disabled' : '' }}>
+ {{-- Remember Me (checkbox circular estilo macOS) --}}
+ <div class="flex items-center gap-2.5 cursor-pointer select-none">
+ <input type="checkbox" id="remember" name="remember" class="login-remember-circle cursor-pointer shrink-0" {{ $initialLockout > 0 ? 'disabled' : '' }}>
  <label for="remember" class="text-sm font-medium text-gray-900 dark:text-gray-300 cursor-pointer select-none">Mantener sesión iniciada</label>
  </div>
 
@@ -96,9 +96,39 @@
   color: transparent !important;
   opacity: 0 !important;
 }
-#remember:focus {
+#remember:focus:not(:focus-visible) {
   outline: none !important;
   box-shadow: none !important;
+}
+.login-remember-circle {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(148, 163, 184, 0.75);
+  background: rgba(255, 255, 255, 0.85);
+  display: inline-grid;
+  place-content: center;
+  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+html.dark .login-remember-circle {
+  background: rgba(30, 41, 59, 0.85);
+  border-color: rgba(148, 163, 184, 0.45);
+}
+.login-remember-circle:checked {
+  background-color: #2563EB;
+  border-color: #2563EB;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+}
+.login-remember-circle:checked::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ffffff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5L6.5 11.5L12.5 4.5'/%3E%3C/svg%3E");
 }
 /* Ocultar el icono del ojo en el login inicialmente hasta hacer clic o interactuar con el campo */
 .login-password-wrapper .ts-password-toggle {
