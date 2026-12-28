@@ -2,16 +2,8 @@
 
 @section('content')
 
-{{-- Título WOLFCORE SYSTEM fijo en la parte superior, alineado con el botón de tema --}}
-<div class="fixed top-5 inset-x-0 z-10 flex justify-center pointer-events-none px-16 login-brand-title">
-    <div class="text-[length:clamp(15px,5vw,24px)] font-black tracking-wider sm:tracking-widest font-logo flex items-center justify-center gap-2 whitespace-nowrap max-w-full">
-        <span class="text-[#2563EB] dark:text-[#3B82F6]">WOLFCORE</span>
-        <span class="text-slate-800 dark:text-white">SYSTEM</span>
-    </div>
-</div>
-
 {{-- Botón modo oscuro --}}
-<div class="fixed top-5 right-5 z-20">
+<div class="absolute top-5 right-5 z-10">
  <button id="theme-toggle-login" type="button"
  class="theme-toggle-btn group"
  title="Cambiar tema" aria-label="Cambiar tema">
@@ -20,7 +12,16 @@
  </button>
 </div>
 
-<div class="w-full max-w-md px-4 sm:px-6 pt-12 sm:pt-0">
+{{-- pb-[52px] compensa el alto de "WOLFCORE SYSTEM" + mb-4 para centrar verticalmente desde el logo hasta la base de la tarjeta --}}
+<div class="w-full max-w-md px-4 sm:px-6 pb-[52px]">
+
+ {{-- Logo WOLFCORE SYSTEM --}}
+ <div class="flex justify-center mb-4 login-brand-title">
+     <div class="text-[length:clamp(15px,5vw,24px)] font-black tracking-wider sm:tracking-widest font-logo flex items-center justify-center gap-2 whitespace-nowrap max-w-full">
+         <span class="text-[#2563EB] dark:text-[#3B82F6]">WOLFCORE</span>
+         <span class="text-slate-800 dark:text-white">SYSTEM</span>
+     </div>
+ </div>
 
  {{-- Encabezado con insignia oficial de WolfCore System --}}
  <div class="text-center mb-3">
