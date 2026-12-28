@@ -26,7 +26,7 @@
  {{-- Encabezado con insignia oficial de WolfCore System --}}
  <div class="text-center mb-3">
  <div class="inline-flex items-center justify-center w-20 h-20 mb-2 hover:scale-105 transition-transform duration-300">
-     <img src="{{ asset('images/wolfcore.png') }}" alt="WolfCore System" class="w-full h-full object-contain filter drop-shadow-[0_4px_10px_rgba(0,0,0,0.2)]">
+     <img src="{{ asset('images/wolfcore.png') }}?v={{ filemtime(public_path('images/wolfcore.png')) }}" alt="WolfCore System" class="w-full h-full object-contain filter drop-shadow-[0_4px_10px_rgba(0,0,0,0.2)]">
  </div>
  <h1 class="text-xl font-black text-gray-900 dark:text-white">Iniciar Sesión</h1>
  </div>

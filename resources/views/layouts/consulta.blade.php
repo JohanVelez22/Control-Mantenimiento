@@ -52,7 +52,7 @@
                 $headerHome = $isElecHeader ? route('consulta.electronicas') : route('consulta.mantenimientos');
             @endphp
             <a href="{{ $headerHome }}" class="flex items-center gap-2.5 min-w-0 hover:scale-105 transition-transform duration-200">
-                <img src="{{ asset('images/wolfcore.png') }}" alt="WolfCore System" class="w-7 h-7 object-contain">
+                <img src="{{ asset('images/wolfcore.png') }}?v={{ filemtime(public_path('images/wolfcore.png')) }}" alt="WolfCore System" class="w-7 h-7 object-contain">
                 <span class="text-[#2563EB] dark:text-[#3B82F6] font-logo font-black text-base sm:text-xl">WOLFCORE</span>
                 <span class="hidden sm:inline text-slate-800 dark:text-white font-logo font-black text-xl">SYSTEM</span>
                 <span class="hidden sm:inline ml-2 px-2 py-0.5 text-[10px] font-bold {{ $isElecHeader ? 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300' : 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300' }} rounded">CONSULTA</span>
