@@ -41,6 +41,9 @@
                 <a href="{{ route('stocks.print', $stock->id) }}" target="_blank" rel="noopener noreferrer" class="btn-ghost border-blue-500/20 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30">
                     🖨️ Imprimir
                 </a>
+                <a href="{{ route('stocks.etiqueta', $stock->id) }}" target="_blank" rel="noopener noreferrer" class="btn-ghost border-indigo-500/20 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/30" title="Imprimir etiqueta con código de barras Code 128">
+                    🏷️ Etiqueta
+                </a>
                 
                 @if(!auth()->user()->isInvitado())
                 @if($stock->active)

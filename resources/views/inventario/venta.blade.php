@@ -44,13 +44,20 @@
 
  {{-- Tabla de ítems --}}
  <div>
- <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3 mb-5">
+ <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3 mb-4" data-barcode-global="true">
  <h3 class="font-bold text-lg text-slate-800 dark:text-white flex items-center gap-2">
  <span>🛍️</span> Artículos a Vender
  </h3>
- <button type="button" onclick="agregarFila()" class="btn-add w-full sm:w-auto justify-center">
- ➕ Agregar artículo
- </button>
+ <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+  <div class="relative flex-1 sm:w-64">
+   <span class="absolute left-3 top-1/2 -translate-y-1/2 text-sm pointer-events-none select-none" aria-hidden="true">🔫</span>
+   <input type="text" id="barcode-scan-venta" data-barcode-input autocomplete="off" aria-label="Escanear código de barras con pistola" placeholder="Escanear código de barras..." class="glass-input pl-9 pr-3 py-2 text-sm font-mono font-bold w-full">
+  </div>
+  <button type="button" data-barcode-camera class="btn-ghost px-3 py-2 text-sm font-bold shrink-0" title="Escanear con cámara" aria-label="Escanear código de barras con cámara">📷</button>
+  <button type="button" onclick="agregarFila()" class="btn-add w-full sm:w-auto justify-center">
+  ➕ Agregar artículo
+  </button>
+ </div>
  </div>
 
     <div class="overflow-x-auto max-h-[366px] overflow-y-auto scroll-pt-[36px] content-scroll items-table-container" style="overflow-y: auto !important; scroll-behavior: smooth;">
@@ -440,5 +447,59 @@ document.querySelectorAll('.item-row').forEach(bindFila);
     });
   });
 })(@json(array_values(old('items', []))));
+// Escáner de códigos de barras (pistola USB/BT o cámara): agrega o suma +1 en venta
+document.addEventListener('wolfcore:barcode-scanned', async function (ev) {
+  const codigo = ev.detail?.codigo;
+  if (!codigo || typeof window.lookupStockByBarcode !== 'function') return;
+  const res = await window.lookupStockByBarcode(codigo);
+  if (!res.found || !res.stock) {
+    if (typeof window.playScanBeep === 'function') window.playScanBeep(false);
+    if (typeof window.showToast === 'function') window.showToast(res.message || 'Producto no encontrado.', 'error');
+    return;
+  }
+  const st = res.stock;
+  if (st.cantidad <= 0) {
+    if (typeof window.playScanBeep === 'function') window.playScanBeep(false);
+    if (typeof window.showToast === 'function') window.showToast(`«${st.producto}» no tiene existencias disponibles.`, 'error');
+    return;
+  }
+
+  // 1) Si el producto ya está en la tabla, sumar +1 respetando stock disponible
+  const filas = Array.from(document.querySelectorAll('#items-body .item-row'));
+  const existente = filas.find((tr) => String(tr.querySelector('.stock-select')?.value || '') === String(st.id));
+  if (existente) {
+    const cantInput = existente.querySelector('.cantidad-input');
+    const actual = parseInt(cantInput?.value || '1', 10) || 1;
+    if (actual + 1 > st.cantidad) {
+      if (typeof window.playScanBeep === 'function') window.playScanBeep(false);
+      if (typeof window.showToast === 'function') window.showToast(`Stock máximo alcanzado para «${st.producto}» (${st.cantidad} disp.).`, 'error');
+      return;
+    }
+    cantInput.value = actual + 1;
+    cantInput.dispatchEvent(new Event('input', { bubbles: true }));
+    if (typeof window.playScanBeep === 'function') window.playScanBeep(true);
+    if (typeof window.showToast === 'function') window.showToast(`+1 ${st.producto} (${actual + 1} uds.)`, 'success');
+    return;
+  }
+
+  // 2) Reutilizar fila vacía o crear una nueva
+  let filaDestino = filas.find((tr) => !tr.querySelector('.stock-select')?.value);
+  if (!filaDestino) {
+    agregarFila();
+    const nuevas = document.querySelectorAll('#items-body .item-row');
+    filaDestino = nuevas[nuevas.length - 1];
+  }
+  const sel = filaDestino?.querySelector('.stock-select');
+  if (sel) {
+    if (sel.tomselect) {
+      sel.tomselect.setValue(String(st.id));
+    } else {
+      sel.value = String(st.id);
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    if (typeof window.playScanBeep === 'function') window.playScanBeep(true);
+    if (typeof window.showToast === 'function') window.showToast(`Agregado: ${st.producto}`, 'success');
+  }
+});
 </script>
 @endsection

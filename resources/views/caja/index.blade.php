@@ -46,6 +46,9 @@
    </div>
   @if(!auth()->user()->isInvitado())
   <div class="flex flex-col sm:flex-row gap-2.5 sm:gap-3 w-full sm:w-auto">
+  <button type="button" onclick="openCajonModal()" class="btn-ghost border-amber-500/30 text-amber-700 dark:text-amber-300 hover:bg-amber-500/10 flex items-center justify-center gap-2 w-full sm:w-auto font-bold" title="Abrir cajón monedero POS (con registro en auditoría)">
+  🗄️ <span>Abrir Cajón</span>
+  </button>
   <a href="{{ route('conceptos.index') }}" class="btn-concepts flex items-center justify-center gap-2 w-full sm:w-auto text-center">
   🏷️ <span>Gestionar Conceptos</span>
   </a>
@@ -232,7 +235,90 @@ $dimLight = $m->anulado ? 'opacity-60' : '';
  </div>
 </div>
 
+{{-- Modal Auditable de Apertura de Cajón POS --}}
+<div id="modal-abrir-cajon" role="dialog" aria-modal="true" aria-labelledby="modal-cajon-title"
+     class="fixed inset-0 z-[99990] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 hidden no-print"
+     onclick="if(event.target === this) closeCajonModal()">
+    <div class="ts-modal-card w-full max-w-md p-6 rounded-2xl space-y-4">
+        <div class="flex items-center justify-between gap-3">
+            <h3 id="modal-cajon-title" class="text-lg font-black text-slate-800 dark:text-white flex items-center gap-2">
+                <span>🗄️</span> Abrir Cajón Monedero POS
+            </h3>
+            <button type="button" onclick="closeCajonModal()" aria-label="Cerrar modal" class="btn-ghost px-2.5 py-1 text-sm font-bold">✕</button>
+        </div>
+        <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+            Esta apertura manual quedará registrada en el historial de auditoría. Se abrirá el comprobante térmico de 80mm para accionar el pulso RJ11 de la impresora POS.
+        </p>
+        <div>
+            <label for="cajon-motivo-input" class="field-label">Motivo de apertura <span class="text-red-500 font-bold">*</span></label>
+            <input type="text" id="cajon-motivo-input" maxlength="200" placeholder="Ej: Dar cambio, arqueo parcial, revisar billete..." class="glass-input w-full font-semibold">
+            <p id="cajon-motivo-error" class="text-xs font-bold text-red-500 mt-1 hidden"></p>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+            <button type="button" onclick="closeCajonModal()" class="btn-ghost px-4 py-2 font-bold">Cancelar</button>
+            <button type="button" id="btn-confirmar-cajon" onclick="confirmarAperturaCajon()" class="btn-primary px-4 py-2 font-bold">🗄️ Registrar y Abrir</button>
+        </div>
+    </div>
+</div>
+
 <script>
+    function openCajonModal() {
+        const modal = document.getElementById('modal-abrir-cajon');
+        const input = document.getElementById('cajon-motivo-input');
+        const err = document.getElementById('cajon-motivo-error');
+        if (!modal) return;
+        if (input) input.value = '';
+        if (err) { err.textContent = ''; err.classList.add('hidden'); }
+        modal.classList.remove('hidden');
+        setTimeout(() => input?.focus(), 40);
+    }
+
+    function closeCajonModal() {
+        document.getElementById('modal-abrir-cajon')?.classList.add('hidden');
+    }
+
+    async function confirmarAperturaCajon() {
+        const input = document.getElementById('cajon-motivo-input');
+        const err = document.getElementById('cajon-motivo-error');
+        const btn = document.getElementById('btn-confirmar-cajon');
+        const motivo = String(input?.value || '').trim();
+        if (motivo.length < 3) {
+            if (err) { err.textContent = 'Indique un motivo de al menos 3 caracteres.'; err.classList.remove('hidden'); }
+            input?.focus();
+            return;
+        }
+        if (err) err.classList.add('hidden');
+        if (btn) btn.disabled = true;
+
+        try {
+            const res = await fetch('{{ route('caja.abrir-cajon') }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: JSON.stringify({ motivo }),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                const msg = data.message || data.errors?.motivo?.[0] || 'No se pudo registrar la apertura.';
+                if (err) { err.textContent = msg; err.classList.remove('hidden'); }
+                return;
+            }
+            closeCajonModal();
+            if (typeof window.showToast === 'function') window.showToast(data.message, 'success');
+            if (data.ticket_url) {
+                window.open(data.ticket_url, '_blank', 'noopener,noreferrer,width=420,height=420');
+            }
+        } catch (_) {
+            if (err) { err.textContent = 'Error de conexión al registrar la apertura.'; err.classList.remove('hidden'); }
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
         if(typeof filterTable === 'function') {
             filterTable('search-caja', 'tabla-caja');
@@ -241,6 +327,7 @@ $dimLight = $m->anulado ? 'opacity-60' : '';
     document.addEventListener('keydown', e => { 
         if (e.key === 'Escape') {
             closeAnularModal();
+            closeCajonModal();
         }
     });
 </script>

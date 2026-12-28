@@ -11,9 +11,16 @@
 <div class="space-y-4">
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-            <label for="codigo" class="field-label">Código <span class="text-red-500 font-bold">*</span></label>
-            <input type="text" name="codigo" id="codigo" value="{{ old('codigo', $st?->codigo) }}"
-                   oninput="this.value = this.value.toUpperCase()" required class="glass-input" placeholder="Ej: REF-001">
+            <label for="codigo" class="field-label">Código / Código de Barras <span class="text-red-500 font-bold">*</span></label>
+            <div class="flex items-center gap-2">
+                <input type="text" name="codigo" id="codigo" value="{{ old('codigo', $st?->codigo) }}"
+                       data-barcode-input data-barcode-keep="true"
+                       oninput="this.value = this.value.toUpperCase()" required class="glass-input flex-1 font-mono" placeholder="Ej: REF-001 o escanear con pistola">
+                <button type="button" data-barcode-camera data-barcode-camera-target="#codigo" data-barcode-camera-emit="false"
+                        class="btn-ghost px-3 py-2 text-sm font-bold shrink-0" title="Escanear código con cámara" aria-label="Escanear código de barras con cámara">
+                    📷
+                </button>
+            </div>
             @error('codigo') <p class="text-red-500 text-xs mt-1 font-bold">{{ $message }}</p> @enderror
         </div>
 

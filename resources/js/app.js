@@ -1,3 +1,5 @@
+import './barcode-scanner';
+
 // ─── GLOBAL PASSWORD VISIBILITY TOGGLE (OJITO UNIVERSAL MÓVIL Y WEB) ───────
 export function initPasswordToggles(root) {
     root = root || document;

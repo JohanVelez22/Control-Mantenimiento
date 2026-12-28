@@ -6,6 +6,7 @@ use App\Models\Abono;
 use App\Models\Cliente;
 use App\Models\ConceptoCaja;
 use App\Models\Configuracion;
+use App\Models\Evento;
 use App\Models\Factura;
 use App\Models\MovimientoCaja;
 use App\Models\Proveedor;
@@ -15,6 +16,7 @@ use App\Services\EfectivoCaja;
 use App\Services\PosTicketService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -833,5 +835,52 @@ class MovimientoCajaController extends Controller
         }
 
         return null;
+    }
+
+    /**
+     * Registra una apertura manual auditable del cajón monedero POS y devuelve la URL
+     * del comprobante térmico (80mm) que dispara el pulso RJ11 vía driver de impresora.
+     */
+    public function abrirCajon(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'motivo' => 'required|string|min:3|max:200',
+        ], [
+            'motivo.required' => 'Indique el motivo de la apertura del cajón.',
+            'motivo.min' => 'El motivo debe tener al menos 3 caracteres.',
+        ]);
+
+        $motivo = trim($validated['motivo']);
+        $usuario = auth()->user();
+
+        Evento::registrar(
+            'apertura_cajon',
+            null,
+            null,
+            [
+                'Motivo' => $motivo,
+                'Usuario' => $usuario?->name ?? 'Sistema',
+                'Rol' => $usuario?->role ?? 'N/D',
+            ],
+            "Apertura manual de cajón POS solicitada por {$usuario?->name}. Motivo: {$motivo}"
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Apertura de cajón registrada en auditoría.',
+            'ticket_url' => route('caja.abrir-cajon.ticket', ['motivo' => $motivo]),
+        ]);
+    }
+
+    /**
+     * Comprobante térmico compacto (80mm) para activar el pulso RJ11 del cajón POS.
+     */
+    public function ticketCajon(Request $request)
+    {
+        $motivo = mb_substr(trim((string) $request->query('motivo', 'Apertura manual')), 0, 200);
+        $empresa = Configuracion::getGlobal();
+        $usuario = auth()->user();
+
+        return view('caja.cajon_ticket', compact('motivo', 'empresa', 'usuario'));
     }
 }

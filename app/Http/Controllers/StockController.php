@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Exports\StocksExport;
 use App\Models\BajaStock;
 use App\Models\CategoriaStock;
+use App\Models\Configuracion;
 use App\Models\Evento;
 use App\Models\Factura;
 use App\Models\FacturaItem;
@@ -12,8 +13,10 @@ use App\Models\Proveedor;
 use App\Models\Stock;
 use App\Services\AnulacionService;
 use App\Services\StockService;
+use App\Support\CodigoBarras;
 use App\Support\Esquema;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -526,5 +529,67 @@ class StockController extends Controller
 
             return redirect()->back()->with('error', 'Error al revertir la baja. Intente nuevamente.');
         }
+    }
+
+    /**
+     * Busca un producto activo por su código de barras exacto (para pistola USB/BT y cámara).
+     */
+    public function buscarPorCodigo(Request $request): JsonResponse
+    {
+        $codigo = trim((string) $request->query('codigo', ''));
+        if ($codigo === '' || mb_strlen($codigo) > 100) {
+            return response()->json([
+                'found' => false,
+                'message' => 'Debe proporcionar un código de barras válido.',
+            ], 422);
+        }
+
+        $stock = Stock::activos()
+            ->where(function ($q) use ($codigo) {
+                $q->where('codigo', $codigo)
+                    ->orWhereRaw('LOWER(codigo) = ?', [mb_strtolower($codigo)]);
+            })
+            ->first();
+
+        if (! $stock) {
+            return response()->json([
+                'found' => false,
+                'message' => "No se encontró ningún producto activo con el código «{$codigo}».",
+            ], 404);
+        }
+
+        return response()->json([
+            'found' => true,
+            'stock' => [
+                'id' => $stock->id,
+                'codigo' => $stock->codigo,
+                'producto' => $stock->producto,
+                'categoria' => $stock->categoria,
+                'subcategoria' => $stock->subcategoria,
+                'cantidad' => (int) $stock->cantidad,
+                'precio_compra' => (float) $stock->precio_compra,
+                'precio_venta' => (float) $stock->precio_venta,
+                'precio_tecnico' => (float) ($stock->precio_tecnico > 0 ? $stock->precio_tecnico : $stock->precio_venta),
+                'utilidad' => (float) ($stock->utilidad ?? 0),
+            ],
+        ]);
+    }
+
+    /**
+     * Genera etiqueta imprimible con código de barras Code 128B (POS 80mm o A4).
+     */
+    public function etiqueta(Stock $stock, Request $request)
+    {
+        $codigo = CodigoBarras::normalizar((string) ($stock->codigo ?: 'STK-'.$stock->id));
+        if ($codigo === '') {
+            $codigo = 'STK-'.$stock->id;
+        }
+
+        $copias = max(1, min(40, (int) $request->query('copias', 1)));
+        $formato = $request->query('formato', 'pos') === 'a4' ? 'a4' : 'pos';
+        $svg = CodigoBarras::svg($codigo, $formato === 'pos' ? 46 : 42, 2, 8);
+        $empresa = Configuracion::getGlobal();
+
+        return view('stocks.etiqueta', compact('stock', 'codigo', 'copias', 'formato', 'svg', 'empresa'));
     }
 }

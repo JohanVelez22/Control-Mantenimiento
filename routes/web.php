@@ -104,7 +104,9 @@ Route::middleware(['auth', 'prevent-back-history', 'password.cambio'])->group(fu
         Route::resource('tecnicos', TecnicoController::class)->except(['destroy']);
         Route::resource('stocks/categorias', CategoriaStockController::class)->names('stocks.categorias')->except(['create', 'show']);
         Route::resource('stocks', StockController::class)->except(['destroy'])->middleware('can:viewAny,App\Models\Stock');
+        Route::get('api/stocks/por-codigo', [StockController::class, 'buscarPorCodigo'])->middleware(['can:viewAny,App\Models\Stock', 'throttle:120,1'])->name('api.stocks.por-codigo');
         Route::get('stocks/{stock}/print', [StockController::class, 'print'])->name('stocks.print');
+        Route::get('stocks/{stock}/etiqueta', [StockController::class, 'etiqueta'])->middleware('can:viewAny,App\Models\Stock')->name('stocks.etiqueta');
 
         // Cotizaciones
         Route::resource('cotizaciones', CotizacionController::class)->parameters(['cotizaciones' => 'cotizacion'])->except(['destroy'])->middleware('can:viewAny,App\Models\Cotizacion');
@@ -138,6 +140,8 @@ Route::middleware(['auth', 'prevent-back-history', 'password.cambio'])->group(fu
         });
 
         // Caja
+        Route::post('caja/abrir-cajon', [MovimientoCajaController::class, 'abrirCajon'])->middleware(['can:manage-caja', 'throttle:30,1'])->name('caja.abrir-cajon');
+        Route::get('caja/abrir-cajon/ticket', [MovimientoCajaController::class, 'ticketCajon'])->middleware('can:manage-caja')->name('caja.abrir-cajon.ticket');
         Route::resource('caja', MovimientoCajaController::class)->except(['destroy'])->parameters(['caja' => 'movimiento'])->middleware('can:manage-caja');
         Route::get('caja/{movimiento}/print', [MovimientoCajaController::class, 'print'])->name('caja.print');
         Route::post('caja/{movimiento}/duplicate', [MovimientoCajaController::class, 'duplicate'])->name('caja.duplicate');
