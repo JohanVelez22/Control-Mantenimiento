@@ -117,18 +117,20 @@ html.dark .login-remember-circle {
   border-color: rgba(148, 163, 184, 0.45);
 }
 .login-remember-circle:checked {
-  background-color: #2563EB;
   border-color: #2563EB;
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+}
+html.dark .login-remember-circle:checked {
+  border-color: #3B82F6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22);
 }
 .login-remember-circle:checked::after {
   content: "";
   width: 10px;
   height: 10px;
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: contain;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ffffff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5L6.5 11.5L12.5 4.5'/%3E%3C/svg%3E");
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #3B82F6 0%, #2563EB 100%);
+  box-shadow: 0 1px 4px rgba(37, 99, 235, 0.45);
 }
 /* Ocultar el icono del ojo en el login inicialmente hasta hacer clic o interactuar con el campo */
 .login-password-wrapper .ts-password-toggle {
