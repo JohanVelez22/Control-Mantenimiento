@@ -12,7 +12,7 @@
  </button>
 </div>
 
-<div class="w-full max-w-md px-6 pb-16">
+<div class="w-full max-w-md px-4 sm:px-6">
 
  {{-- Logo WOLFCORE SYSTEM --}}
  <div class="flex justify-center mb-4 login-brand-title">

@@ -146,7 +146,7 @@
     @endauth
 
     @guest
-        <div class="min-h-[100dvh] flex items-center justify-center p-4 pb-24 md:pb-32">
+        <div class="min-h-[100dvh] flex items-center justify-center p-4">
             @yield('content')
         </div>
     @endguest
