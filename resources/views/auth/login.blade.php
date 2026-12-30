@@ -141,8 +141,6 @@ html.dark .login-remember-circle:checked {
   transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.22s ease !important;
 }
 
-.login-password-wrapper:focus-within .ts-password-toggle,
-.login-password-wrapper.has-value .ts-password-toggle,
 .login-password-wrapper.is-active .ts-password-toggle {
   opacity: 1 !important;
   visibility: visible !important;
@@ -249,34 +247,20 @@ html.dark .login-remember-circle:checked {
     });
   }
 
-  // Control de visibilidad del icono del ojo: no aparece hasta hacer clic / interactuar en el campo
+  // Control de visibilidad del icono del ojo: aparece al enfocar y se desvanece al salir del campo
   var loginPwdInput = document.getElementById('password');
   var loginPwdWrapper = document.getElementById('login-password-wrapper');
   if (loginPwdInput && loginPwdWrapper) {
-    function syncEyeToggle() {
-      if (loginPwdInput.value && loginPwdInput.value.length > 0) {
-        loginPwdWrapper.classList.add('has-value');
-      } else {
-        loginPwdWrapper.classList.remove('has-value');
-      }
-    }
-
     function activateEyeToggle() {
       loginPwdWrapper.classList.add('is-active');
-      syncEyeToggle();
     }
 
     loginPwdInput.addEventListener('focus', activateEyeToggle);
     loginPwdInput.addEventListener('click', activateEyeToggle);
     loginPwdInput.addEventListener('mousedown', activateEyeToggle);
-    loginPwdInput.addEventListener('input', syncEyeToggle);
-    loginPwdInput.addEventListener('change', syncEyeToggle);
 
     loginPwdInput.addEventListener('blur', function() {
-      syncEyeToggle();
-      if (!loginPwdInput.value || loginPwdInput.value.length === 0) {
-        loginPwdWrapper.classList.remove('is-active');
-      }
+      loginPwdWrapper.classList.remove('is-active');
     });
 
     // Asegurar que al interactuar con el botón del ojo no se pierda el foco ni se oculte

@@ -300,10 +300,8 @@ html.dark .ts-password-toggle:active {
 }
 
 .user-password-wrapper:focus-within .ts-password-toggle,
-.user-password-wrapper.has-value .ts-password-toggle,
 .user-password-wrapper.is-active .ts-password-toggle,
 .login-password-wrapper:focus-within .ts-password-toggle,
-.login-password-wrapper.has-value .ts-password-toggle,
 .login-password-wrapper.is-active .ts-password-toggle {
   opacity: 1 !important;
   visibility: visible !important;
