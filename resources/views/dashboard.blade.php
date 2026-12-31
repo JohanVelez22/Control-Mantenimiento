@@ -397,19 +397,24 @@ function switchDashTab(tab) {
 
  function updateSlide() {
  track.style.transform = `translateX(-${currentSlide * 25}%)`;
- for (let i = 0; i < totalSlides; i++) {
+        for (let i = 0; i < totalSlides; i++) {
             const ind = indicators[i];
-            if(ind) {
+            if (ind) {
+                const dot = ind.firstElementChild;
                 // F-11: el indicador activo se anuncia
                 if (i === currentSlide) ind.setAttribute('aria-current', 'true'); else ind.removeAttribute('aria-current');
-                ind.classList.remove('w-8', 'w-2.5', 'h-3', 'h-2.5', 'bg-gradient-to-r', 'from-blue-500', 'to-cyan-400', 'shadow-md', 'bg-blue-600', 'dark:bg-blue-500', 'bg-gray-300', 'dark:bg-gray-600', 'bg-gray-300/60', 'bg-slate-400/75', 'dark:bg-gray-600/60', 'bg-blue-900', 'dark:bg-blue-400', 'bg-blue-900/30', 'dark:bg-blue-400/30', 'hover:bg-blue-900/60', 'dark:hover:bg-blue-400/60');
-                if (i === currentSlide) {
-                    ind.classList.add('w-8', 'h-2.5', 'bg-gradient-to-r', 'from-blue-500', 'to-cyan-400', 'shadow-md');
-                } else {
-                    ind.classList.add('w-2.5', 'h-2.5', 'bg-slate-400/75', 'dark:bg-gray-600/60');
+                ind.classList.remove('min-w-[32px]', 'min-w-[24px]');
+                ind.classList.add(i === currentSlide ? 'min-w-[32px]' : 'min-w-[24px]');
+                if (dot) {
+                    dot.classList.remove('w-8', 'w-2.5', 'h-3', 'h-2.5', 'bg-gradient-to-r', 'from-blue-500', 'to-cyan-400', 'shadow-md', 'bg-blue-600', 'dark:bg-blue-500', 'bg-gray-300', 'dark:bg-gray-600', 'bg-gray-300/60', 'bg-slate-400/75', 'dark:bg-gray-600/60', 'hover:bg-slate-500', 'dark:hover:bg-gray-500/80');
+                    if (i === currentSlide) {
+                        dot.classList.add('w-8', 'h-2.5', 'bg-gradient-to-r', 'from-blue-500', 'to-cyan-400', 'shadow-md');
+                    } else {
+                        dot.classList.add('w-2.5', 'h-2.5', 'bg-slate-400/75', 'dark:bg-gray-600/60', 'hover:bg-slate-500', 'dark:hover:bg-gray-500/80');
+                    }
                 }
             }
- }
+        }
  }
 
  function nextSlide() {
