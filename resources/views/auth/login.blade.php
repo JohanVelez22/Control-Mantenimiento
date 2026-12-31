@@ -41,14 +41,14 @@
  <form method="POST" action="{{ route('login') }}" class="space-y-6">
  @csrf
 
- {{-- Usuario / Correo --}}
+ {{-- Usuario --}}
  <div>
  <label for="email" class="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-slate-700 dark:text-slate-200" style="margin-bottom: 5px;">
- <span class="flex-shrink-0">📧</span>
- <span>Usuario o Correo Electrónico</span>
+ <span class="flex-shrink-0">👤</span>
+ <span>Usuario</span>
  </label>
  <input type="text" id="email" name="email" value="{{ old('email') }}"
- required autofocus placeholder="usuario o correo@..."
+ required autofocus placeholder="Ingresa tu usuario"
  class="glass-input w-full text-base py-3 px-4 focus:placeholder-transparent {{ $initialLockout > 0 ? 'opacity-60 cursor-not-allowed' : '' }}" autocomplete="username" {{ $initialLockout > 0 ? 'disabled' : '' }}>
  @error('email') <p id="email-error-msg" class="text-red-500 text-xs font-bold mt-1">{{ $message }}</p> @enderror
  </div>
